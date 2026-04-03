@@ -455,9 +455,10 @@ export default function Variation4() {
         <span className="w-3" /> {/* spacer to align with expand buttons */}
         <span className={sourceStyles[source]}>{key}:</span>
         <span className="ml-1">{formatSimpleValue(value)}</span>
-        {isInherited && (
-          <span className="opacity-0 group-hover:opacity-100 transition-opacity text-xs text-muted-foreground ml-1">
-            from {entry.sourceFile?.replace(".json", "")}
+{isInherited && (
+          <span className="opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1 text-xs text-muted-foreground ml-1">
+            <ArrowUpFromLine className="w-3 h-3" />
+            {entry.sourceFile?.replace(".json", "")}
           </span>
         )}
         {source === "override" && (
@@ -728,21 +729,12 @@ export default function Variation4() {
 
             {/* Legend for non-base files */}
             {selectedFile !== "base.json" && !diffMode && (
-              <div className="flex items-center gap-6 mb-4 pb-4 border-b border-border text-xs">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <span>Inherits:</span>
-                  <span className="font-mono">
-                    base{selectedFile === "production.json" && " → preview"} → {selectedFile.replace(".json", "")}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  <span className="text-muted-foreground">New</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-amber-400" />
-                  <span className="text-muted-foreground">Override</span>
-                </div>
+              <div className="flex items-center gap-2 mb-4 pb-4 border-b border-border text-xs text-muted-foreground">
+                <ArrowUpFromLine className="w-3 h-3" />
+                <span>Hover to see inherited values from:</span>
+                <span className="font-mono">
+                  base{selectedFile === "production.json" && " → preview"}
+                </span>
               </div>
             )}
 
@@ -773,45 +765,50 @@ export default function Variation4() {
                     
                     if (item.type === "added") {
                       return (
-                        <div key={idx} style={{ paddingLeft: indentPx }} className="py-0.5 flex items-center gap-2">
+                        <div key={idx} style={{ paddingLeft: indentPx }} className="group py-0.5 flex items-center gap-2">
                           <span className="w-3" />
                           <span className="text-foreground/80">{item.key}:</span>
                           <span>{formatValue(item.targetValue)}</span>
-                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">new</span>
+                          <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">
+                            <ArrowUpFromLine className="w-2.5 h-2.5" />
+                            {compareBranch?.split("/").pop()}
+                          </span>
                         </div>
                       )
                     }
                     
                     if (item.type === "removed") {
                       return (
-                        <div key={idx} style={{ paddingLeft: indentPx }} className="py-0.5 flex items-center gap-2">
+                        <div key={idx} style={{ paddingLeft: indentPx }} className="group py-0.5 flex items-center gap-2 opacity-50">
                           <span className="w-3" />
-                          <span className="text-muted-foreground">{item.key}:</span>
-                          <span className="text-muted-foreground">{formatValue(item.sourceValue)}</span>
-                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-red-500/15 text-red-400">removed</span>
+                          <span className="text-muted-foreground line-through">{item.key}:</span>
+                          <span className="line-through">{formatValue(item.sourceValue)}</span>
+                          <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-red-500/15 text-red-400 no-underline">
+                            not in {compareBranch?.split("/").pop()}
+                          </span>
                         </div>
                       )
                     }
                     
                     if (item.type === "changed") {
                       return (
-                        <div key={idx} style={{ paddingLeft: indentPx }} className="py-0.5 flex items-center gap-2">
+                        <div key={idx} style={{ paddingLeft: indentPx }} className="group py-0.5 flex items-center gap-2">
                           <span className="w-3" />
                           <span className="text-foreground/80">{item.key}:</span>
+                          <span className="text-muted-foreground line-through">{formatValue(item.sourceValue)}</span>
+                          <span className="text-muted-foreground">→</span>
                           <span>{formatValue(item.targetValue)}</span>
-                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400">
-                            was {typeof item.sourceValue === "string" ? `"${item.sourceValue}"` : String(item.sourceValue)}
-                          </span>
+                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400">changed</span>
                         </div>
                       )
                     }
                     
                     // unchanged leaf value
                     return (
-                      <div key={idx} style={{ paddingLeft: indentPx }} className="py-0.5 flex items-center gap-2">
+                      <div key={idx} style={{ paddingLeft: indentPx }} className="group py-0.5 flex items-center gap-2">
                         <span className="w-3" />
-                        <span className="text-foreground/80">{item.key}:</span>
-                        <span>{formatValue(item.sourceValue)}</span>
+                        <span className="text-muted-foreground">{item.key}:</span>
+                        <span className="text-muted-foreground">{formatValue(item.sourceValue)}</span>
                       </div>
                     )
                   })}
