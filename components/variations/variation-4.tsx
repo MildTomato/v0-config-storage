@@ -229,91 +229,94 @@ export default function Variation4() {
     setCompareBranch(null)
   }
 
-  // Deep merge base config with layer overrides, tracking source
+  // Deep merge config with layer overrides, tracking source
   type ConfigEntry = {
     key: string
     value: unknown
-    source: "base" | "layer" | "override"
+    source: "base" | "preview" | "production" | "override"
+    sourceFile?: string
     children?: ConfigEntry[]
   }
 
-  const mergeConfigWithSource = (
-    base: Record<string, unknown>,
-    layer: Record<string, unknown>,
-    layerName: string
+  // Merge multiple layers with source tracking
+  // Chain: base.json -> preview.json -> production.json
+  const mergeLayersWithSource = (
+    layers: Array<{ data: Record<string, unknown>; name: string }>,
+    currentLayer: string
   ): ConfigEntry[] => {
     const result: ConfigEntry[] = []
-    const allKeys = new Set([...Object.keys(base), ...Object.keys(layer)])
+    
+    // Collect all keys from all layers
+    const allKeys = new Set<string>()
+    layers.forEach(l => Object.keys(l.data).forEach(k => allKeys.add(k)))
 
     allKeys.forEach((key) => {
-      const baseVal = base[key]
-      const layerVal = layer[key]
+      // Find which layer this key comes from (last one wins)
+      let sourceLayer: { data: Record<string, unknown>; name: string } | null = null
+      let value: unknown = undefined
+      
+      for (const layer of layers) {
+        if (key in layer.data) {
+          sourceLayer = layer
+          value = layer.data[key]
+        }
+      }
 
-      if (layerVal === undefined) {
-        // Only in base - inherited
-        if (typeof baseVal === "object" && baseVal !== null && !Array.isArray(baseVal)) {
-          result.push({
-            key,
-            value: baseVal,
-            source: "base",
-            children: mergeConfigWithSource(baseVal as Record<string, unknown>, {}, layerName),
-          })
-        } else {
-          result.push({ key, value: baseVal, source: "base" })
-        }
-      } else if (baseVal === undefined) {
-        // Only in layer - new in this layer
-        if (typeof layerVal === "object" && layerVal !== null && !Array.isArray(layerVal)) {
-          result.push({
-            key,
-            value: layerVal,
-            source: "layer",
-            children: mergeConfigWithSource({}, layerVal as Record<string, unknown>, layerName),
-          })
-        } else {
-          result.push({ key, value: layerVal, source: "layer" })
-        }
+      if (!sourceLayer) return
+
+      const sourceName = sourceLayer.name === "base.json" ? "base" 
+        : sourceLayer.name === "preview.json" ? "preview" 
+        : "production"
+
+      if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+        // Recursively merge object values from all layers
+        const childLayers = layers
+          .filter(l => key in l.data && typeof l.data[key] === "object" && l.data[key] !== null)
+          .map(l => ({ data: l.data[key] as Record<string, unknown>, name: l.name }))
+        
+        result.push({
+          key,
+          value,
+          source: sourceName as "base" | "preview" | "production",
+          sourceFile: sourceLayer.name,
+          children: mergeLayersWithSource(childLayers, currentLayer),
+        })
       } else {
-        // Both exist
-        if (
-          typeof baseVal === "object" &&
-          baseVal !== null &&
-          !Array.isArray(baseVal) &&
-          typeof layerVal === "object" &&
-          layerVal !== null &&
-          !Array.isArray(layerVal)
-        ) {
-          // Both are objects - recurse
-          result.push({
-            key,
-            value: layerVal,
-            source: "layer",
-            children: mergeConfigWithSource(
-              baseVal as Record<string, unknown>,
-              layerVal as Record<string, unknown>,
-              layerName
-            ),
-          })
-        } else if (JSON.stringify(baseVal) !== JSON.stringify(layerVal)) {
-          // Different values - override
-          result.push({ key, value: layerVal, source: "override" })
-        } else {
-          // Same value - inherited
-          result.push({ key, value: baseVal, source: "base" })
+        // Check if this is an override (value exists in earlier layer with different value)
+        let isOverride = false
+        for (let i = 0; i < layers.indexOf(sourceLayer); i++) {
+          if (key in layers[i].data && JSON.stringify(layers[i].data[key]) !== JSON.stringify(value)) {
+            isOverride = true
+            break
+          }
         }
+
+        result.push({
+          key,
+          value,
+          source: isOverride ? "override" : (sourceName as "base" | "preview" | "production"),
+          sourceFile: sourceLayer.name,
+        })
       }
     })
 
     return result
   }
 
+  // Build the layer chain based on selected file
+  const getLayerChain = (file: string): Array<{ data: Record<string, unknown>; name: string }> => {
+    const base = { data: configData["base.json"] as Record<string, unknown>, name: "base.json" }
+    const preview = { data: configData["preview.json"] as Record<string, unknown>, name: "preview.json" }
+    const production = { data: configData["production.json"] as Record<string, unknown>, name: "production.json" }
+
+    if (file === "preview.json") return [base, preview]
+    if (file === "production.json") return [base, preview, production]
+    return [base]
+  }
+
   const mergedConfig =
     selectedFile !== "base.json"
-      ? mergeConfigWithSource(
-          configData["base.json"] as Record<string, unknown>,
-          configData[selectedFile] as Record<string, unknown>,
-          selectedFile
-        )
+      ? mergeLayersWithSource(getLayerChain(selectedFile), selectedFile)
       : null
 
   const toggleExpand = (key: string) => {
@@ -382,7 +385,8 @@ export default function Variation4() {
 
     const sourceStyles = {
       base: "text-muted-foreground",
-      layer: "text-foreground",
+      preview: "text-foreground",
+      production: "text-foreground",
       override: "text-foreground",
     }
 
@@ -413,9 +417,9 @@ export default function Variation4() {
             </button>
             <span className={sourceStyles[source]}>{key}:</span>
             <span className="text-foreground/60">{`{${children.length}}`}</span>
-            {source === "base" && showInherited && (
+            {(source === "base" || source === "preview") && showInherited && entry.sourceFile !== selectedFile && (
               <span className="opacity-0 group-hover:opacity-100 transition-opacity text-xs text-muted-foreground ml-1">
-                from base
+                from {entry.sourceFile?.replace(".json", "")}
               </span>
             )}
           </div>
@@ -429,9 +433,13 @@ export default function Variation4() {
     }
 
     // Hide inherited values if toggle is off (but always show sections)
-    if (source === "base" && !showInherited) {
+    const isInherited = entry.sourceFile !== selectedFile
+    if (isInherited && !showInherited) {
       return null
     }
+
+    // Determine if this is "new" in the current file
+    const isNewInCurrentFile = entry.sourceFile === selectedFile && source !== "override"
 
     return (
       <div
@@ -439,23 +447,23 @@ export default function Variation4() {
         className={cn(
           "group flex items-center gap-2 py-0.5 rounded-sm transition-colors",
           source === "override" && "bg-amber-500/5 -mx-6 px-6",
-          source === "layer" && "bg-emerald-500/5 -mx-6 px-6",
-          source === "base" && "hover:bg-secondary/30 -mx-6 px-6"
+          isNewInCurrentFile && "bg-emerald-500/5 -mx-6 px-6",
+          isInherited && "hover:bg-secondary/30 -mx-6 px-6"
         )}
         style={{ paddingLeft: `${indent}px` }}
       >
         <span className="w-3" /> {/* spacer to align with expand buttons */}
         <span className={sourceStyles[source]}>{key}:</span>
         <span className="ml-1">{formatSimpleValue(value)}</span>
-        {source === "base" && (
+        {isInherited && (
           <span className="opacity-0 group-hover:opacity-100 transition-opacity text-xs text-muted-foreground ml-1">
-            inherited
+            from {entry.sourceFile?.replace(".json", "")}
           </span>
         )}
         {source === "override" && (
           <span className="text-xs text-amber-400/70 ml-1">override</span>
         )}
-        {source === "layer" && (
+        {isNewInCurrentFile && (
           <span className="text-xs text-emerald-400/70 ml-1">new</span>
         )}
       </div>
@@ -721,17 +729,19 @@ export default function Variation4() {
             {/* Legend for non-base files */}
             {selectedFile !== "base.json" && !diffMode && (
               <div className="flex items-center gap-6 mb-4 pb-4 border-b border-border text-xs">
-                <div className="flex items-center gap-2">
-                  <ArrowUpFromLine className="w-3 h-3 text-muted-foreground" />
-                  <span className="text-muted-foreground">Inherited from base.json</span>
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <span>Inherits:</span>
+                  <span className="font-mono">
+                    base{selectedFile === "production.json" && " → preview"} → {selectedFile.replace(".json", "")}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  <span className="text-muted-foreground">New in {selectedFile}</span>
+                  <span className="text-muted-foreground">New</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-amber-400" />
-                  <span className="text-muted-foreground">Overrides base value</span>
+                  <span className="text-muted-foreground">Override</span>
                 </div>
               </div>
             )}
