@@ -1,8 +1,60 @@
 "use client"
 
-import { useState } from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import { useState, useRef, useEffect } from "react"
 import { cn } from "@/lib/utils"
+
+// Animated collapsible using CSS transitions
+function Collapsible({ open, children }: { open: boolean; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [height, setHeight] = useState(open ? "auto" : "0px")
+  const [visible, setVisible] = useState(open)
+
+  useEffect(() => {
+    if (open) {
+      setVisible(true)
+      const el = ref.current
+      if (el) {
+        const h = el.scrollHeight
+        setHeight(`${h}px`)
+        const t = setTimeout(() => setHeight("auto"), 200)
+        return () => clearTimeout(t)
+      }
+    } else {
+      const el = ref.current
+      if (el) {
+        setHeight(`${el.scrollHeight}px`)
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => setHeight("0px"))
+        })
+        const t = setTimeout(() => setVisible(false), 200)
+        return () => clearTimeout(t)
+      }
+    }
+  }, [open])
+
+  if (!visible && !open) return null
+
+  return (
+    <div
+      ref={ref}
+      style={{ height, overflow: "hidden", transition: "height 0.2s ease" }}
+    >
+      {children}
+    </div>
+  )
+}
+
+// Fade transition wrapper
+function Fade({ show, children, className }: { show: boolean; children: React.ReactNode; className?: string }) {
+  return (
+    <div
+      className={cn("transition-opacity duration-150", show ? "opacity-100" : "opacity-0 pointer-events-none", className)}
+    >
+      {children}
+    </div>
+  )
+}
+
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -398,33 +450,19 @@ export default function Variation4() {
             onClick={() => toggleExpand(path)}
             className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
           >
-            <motion.div
-              animate={{ rotate: isExpanded ? 90 : 0 }}
-              transition={{ duration: 0.15 }}
-            >
-              <ChevronRight className="w-3 h-3" />
-            </motion.div>
+            <ChevronRight className={cn("w-3 h-3 transition-transform duration-150", isExpanded && "rotate-90")} />
             <span className="text-foreground/60">{`{${entries.length}}`}</span>
           </button>
-          <AnimatePresence>
-            {isExpanded && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                className="mt-1"
-                style={{ overflow: "hidden" }}
-              >
-                {entries.map(([k, v]) => (
-                  <div key={k} className="flex" style={{ paddingLeft: `${indent + 16}px` }}>
-                    <span className="text-foreground/80">{k}:</span>
-                    <span className="ml-2">{renderValue(v, `${path}.${k}`, indent + 16)}</span>
-                  </div>
-                ))}
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <Collapsible open={isExpanded}>
+            <div className="mt-1">
+              {entries.map(([k, v]) => (
+                <div key={k} className="flex" style={{ paddingLeft: `${indent + 16}px` }}>
+                  <span className="text-foreground/80">{k}:</span>
+                  <span className="ml-2">{renderValue(v, `${path}.${k}`, indent + 16)}</span>
+                </div>
+              ))}
+            </div>
+          </Collapsible>
         </div>
       )
     }
@@ -469,12 +507,7 @@ export default function Variation4() {
               onClick={() => toggleExpand(path)}
               className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
             >
-              <motion.div
-                animate={{ rotate: isExpanded ? 90 : 0 }}
-                transition={{ duration: 0.15 }}
-              >
-                <ChevronRight className="w-3 h-3" />
-              </motion.div>
+              <ChevronRight className={cn("w-3 h-3 transition-transform duration-150", isExpanded && "rotate-90")} />
             </button>
             <span className={sourceStyles[source]}>{key}:</span>
             <span className="text-foreground/60">{`{${children.length}}`}</span>
@@ -484,24 +517,13 @@ export default function Variation4() {
               </span>
             )}
           </div>
-          <AnimatePresence>
-            {isExpanded && (
-              <motion.div
-                key={`${path}-children`}
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                style={{ overflow: "hidden" }}
-              >
-                {children.map((child) => (
-                  <div key={`${path}.${child.key}`}>
-                    {renderMergedValue(child, `${path}.${child.key}`, indent + 16)}
-                  </div>
-                ))}
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <Collapsible open={isExpanded}>
+            {children.map((child) => (
+              <div key={`${path}.${child.key}`}>
+                {renderMergedValue(child, `${path}.${child.key}`, indent + 16)}
+              </div>
+            ))}
+          </Collapsible>
         </div>
       )
     }
@@ -517,75 +539,43 @@ export default function Variation4() {
     if (shouldHide) return null
 
     return (
-      <motion.div
-            key={path}
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.15 }}
-            className={cn(
-              "group flex items-center gap-2 py-0.5 rounded-sm",
-              !diffMode && isInherited && "hover:bg-secondary/30 -mx-6 px-6"
+      <div
+        className={cn(
+          "group flex items-center gap-2 py-0.5 rounded-sm",
+          !diffMode && isInherited && "hover:bg-secondary/30 -mx-6 px-6"
+        )}
+        style={{ paddingLeft: `${indent}px` }}
+      >
+        <span className="w-3" />
+        <span className="text-foreground/80">{key}:</span>
+        {diffInfo?.type === "changed" ? (
+          <span className="flex items-center gap-2">
+            <span className="text-muted-foreground line-through">{formatSimpleValue(diffInfo.sourceValue)}</span>
+            <span className="text-muted-foreground">→</span>
+            <span className="font-medium px-1 rounded bg-amber-500/15 text-amber-400">{formatBadgeVal(diffInfo.targetValue)}</span>
+          </span>
+        ) : diffInfo?.type === "added" ? (
+          <span className="flex items-center gap-2">
+            <span>{formatSimpleValue(value)}</span>
+            <span className="font-medium px-1 rounded bg-emerald-500/15 text-emerald-400">new</span>
+          </span>
+        ) : diffInfo?.type === "removed" ? (
+          <span className="flex items-center gap-2">
+            <span className="text-muted-foreground line-through">{formatSimpleValue(value)}</span>
+            <span className="font-medium px-1 rounded bg-red-500/15 text-red-400">removed</span>
+          </span>
+        ) : (
+          <span className="flex items-center gap-2">
+            <span>{formatSimpleValue(value)}</span>
+            {!diffMode && isInherited && (
+              <span className="opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1 text-xs text-muted-foreground ml-1">
+                <ArrowUpFromLine className="w-3 h-3" />
+                {entry.sourceFile?.replace(".json", "")}
+              </span>
             )}
-            style={{ paddingLeft: `${indent}px`, overflow: "hidden" }}
-          >
-            <span className="w-3" /> {/* spacer to align with expand buttons */}
-            <span className="text-foreground/80">{key}:</span>
-            
-            <AnimatePresence mode="wait">
-              {diffInfo?.type === "changed" ? (
-                <motion.span
-                  key="changed"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="flex items-center gap-2"
-                >
-                  <span className="text-muted-foreground line-through">{formatSimpleValue(diffInfo.sourceValue)}</span>
-                  <span className="text-muted-foreground">→</span>
-                  <span className="font-medium px-1 rounded bg-amber-500/15 text-amber-400">{formatBadgeVal(diffInfo.targetValue)}</span>
-                </motion.span>
-              ) : diffInfo?.type === "added" ? (
-                <motion.span
-                  key="added"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="flex items-center gap-2"
-                >
-                  <span>{formatSimpleValue(value)}</span>
-                  <span className="font-medium px-1 rounded bg-emerald-500/15 text-emerald-400">new</span>
-                </motion.span>
-              ) : diffInfo?.type === "removed" ? (
-                <motion.span
-                  key="removed"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="flex items-center gap-2"
-                >
-                  <span className="text-muted-foreground line-through">{formatSimpleValue(value)}</span>
-                  <span className="font-medium px-1 rounded bg-red-500/15 text-red-400">removed</span>
-                </motion.span>
-              ) : (
-                <motion.span
-                  key="normal"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="flex items-center gap-2"
-                >
-                  <span className="ml-1">{formatSimpleValue(value)}</span>
-                  {!diffMode && isInherited && (
-                    <span className="opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1 text-xs text-muted-foreground ml-1">
-                      <ArrowUpFromLine className="w-3 h-3" />
-                      {entry.sourceFile?.replace(".json", "")}
-                    </span>
-                  )}
-                </motion.span>
-              )}
-            </AnimatePresence>
-      </motion.div>
+          </span>
+        )}
+      </div>
     )
   }
 
@@ -711,15 +701,8 @@ export default function Variation4() {
           <div className="p-6">
             {/* Compare action bar - fixed height */}
             <div className="h-9 mb-4 flex items-center gap-2 text-sm">
-              <AnimatePresence mode="wait">
                 {!diffMode ? (
-                  <motion.div
-                    key="compare-btn"
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -20 }}
-                    transition={{ duration: 0.2 }}
-                  >
+                  <div>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <button className="flex items-center gap-2 px-3 py-1.5 text-muted-foreground hover:text-foreground bg-secondary/50 hover:bg-secondary rounded-lg transition-colors">
@@ -749,16 +732,9 @@ export default function Variation4() {
                         })}
                       </DropdownMenuContent>
                     </DropdownMenu>
-                  </motion.div>
+                  </div>
                 ) : (
-                  <motion.div
-                    key="diff-mode"
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: 20 }}
-                    transition={{ duration: 0.2 }}
-                    className="flex items-center gap-2"
-                  >
+                  <div className="flex items-center gap-2">
                     <span className="text-muted-foreground">Comparing</span>
                     <span className="font-medium">{selectedBranch}</span>
                     <GitCompare className="w-3.5 h-3.5 text-muted-foreground" />
