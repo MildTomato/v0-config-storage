@@ -4,28 +4,18 @@ import { useState } from "react"
 import Variation1 from "@/components/variations/variation-1"
 import Variation2 from "@/components/variations/variation-2"
 import Variation3 from "@/components/variations/variation-3"
+import Variation4 from "@/components/variations/variation-4"
 import { cn } from "@/lib/utils"
 
 const variations = [
-  {
-    id: 1,
-    name: "Horizontal Tabs",
-    description: "Branch tabs at top, env pills inline",
-  },
-  {
-    id: 2,
-    name: "Two Column",
-    description: "Branch list left, segmented env control",
-  },
-  {
-    id: 3,
-    name: "Terminal",
-    description: "Minimal CLI aesthetic, dropdown + inline env",
-  },
+  { id: 1, name: "Dropdown + Pills", description: "Branch dropdown, env as pills" },
+  { id: 2, name: "Two Column", description: "Filterable list, starred branches" },
+  { id: 3, name: "Terminal", description: "CLI aesthetic, minimal chrome" },
+  { id: 4, name: "File Browser", description: "Branch selector, env as files" },
 ]
 
 export default function Page() {
-  const [activeVariation, setActiveVariation] = useState(1)
+  const [activeVariation, setActiveVariation] = useState(4)
 
   return (
     <div className="min-h-screen bg-background">
@@ -53,6 +43,7 @@ export default function Page() {
       {activeVariation === 1 && <Variation1 />}
       {activeVariation === 2 && <Variation2 />}
       {activeVariation === 3 && <Variation3 />}
+      {activeVariation === 4 && <Variation4 />}
     </div>
   )
 }
