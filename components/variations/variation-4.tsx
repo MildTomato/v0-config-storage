@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { motion, AnimatePresence } from "framer-motion"
 import { cn } from "@/lib/utils"
 import {
   GitBranch,
@@ -388,19 +389,33 @@ export default function Variation4() {
             onClick={() => toggleExpand(path)}
             className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
           >
-            <ChevronRight className={cn("w-3 h-3 transition-transform", isExpanded && "rotate-90")} />
+            <motion.div
+              animate={{ rotate: isExpanded ? 90 : 0 }}
+              transition={{ duration: 0.15 }}
+            >
+              <ChevronRight className="w-3 h-3" />
+            </motion.div>
             <span className="text-foreground/60">{`{${entries.length}}`}</span>
           </button>
-          {isExpanded && (
-            <div className="mt-1">
-              {entries.map(([k, v]) => (
-                <div key={k} className="flex" style={{ paddingLeft: `${indent + 16}px` }}>
-                  <span className="text-foreground/80">{k}:</span>
-                  <span className="ml-2">{renderValue(v, `${path}.${k}`, indent + 16)}</span>
-                </div>
-              ))}
-            </div>
-          )}
+          <AnimatePresence>
+            {isExpanded && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="mt-1"
+                style={{ overflow: "hidden" }}
+              >
+                {entries.map(([k, v]) => (
+                  <div key={k} className="flex" style={{ paddingLeft: `${indent + 16}px` }}>
+                    <span className="text-foreground/80">{k}:</span>
+                    <span className="ml-2">{renderValue(v, `${path}.${k}`, indent + 16)}</span>
+                  </div>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       )
     }
@@ -445,7 +460,12 @@ export default function Variation4() {
               onClick={() => toggleExpand(path)}
               className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
             >
-              <ChevronRight className={cn("w-3 h-3 transition-transform", isExpanded && "rotate-90")} />
+              <motion.div
+                animate={{ rotate: isExpanded ? 90 : 0 }}
+                transition={{ duration: 0.15 }}
+              >
+                <ChevronRight className="w-3 h-3" />
+              </motion.div>
             </button>
             <span className={sourceStyles[source]}>{key}:</span>
             <span className="text-foreground/60">{`{${children.length}}`}</span>
@@ -455,65 +475,105 @@ export default function Variation4() {
               </span>
             )}
           </div>
-          {isExpanded && (
-            <div>
-              {children.map((child) => renderMergedValue(child, `${path}.${child.key}`, indent + 16))}
-            </div>
-          )}
+          <AnimatePresence>
+            {isExpanded && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                style={{ overflow: "hidden" }}
+              >
+                {children.map((child) => renderMergedValue(child, `${path}.${child.key}`, indent + 16))}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       )
     }
 
-    // Hide inherited values if toggle is off (but always show sections) - only when not diffing
-    const isInherited = entry.sourceFile !== selectedFile
-    if (isInherited && !showInherited && !diffMode) {
-      return null
-    }
-
     // Check if this value has changed in diff mode
+    const isInherited = entry.sourceFile !== selectedFile
     const diffInfo = diffMode ? diffResults.find(d => d.path === path) : null
     const formatBadgeVal = (v: unknown) => typeof v === "string" ? `"${v}"` : String(v)
 
+    // Hide inherited values if toggle is off (but always show sections) - only when not diffing
+    const shouldHide = isInherited && !showInherited && !diffMode
+
     return (
-      <div
-        key={path}
-        className={cn(
-          "group flex items-center gap-2 py-0.5 rounded-sm transition-colors",
-          !diffMode && isInherited && "hover:bg-secondary/30 -mx-6 px-6"
-        )}
-        style={{ paddingLeft: `${indent}px` }}
-      >
-        <span className="w-3" /> {/* spacer to align with expand buttons */}
-        <span className="text-foreground/80">{key}:</span>
-        
-        {diffInfo?.type === "changed" ? (
-          <>
-            <span className="text-muted-foreground line-through">{formatSimpleValue(diffInfo.sourceValue)}</span>
-            <span className="text-muted-foreground">→</span>
-            <span className="font-medium px-1 rounded bg-amber-500/15 text-amber-400">{formatBadgeVal(diffInfo.targetValue)}</span>
-          </>
-        ) : diffInfo?.type === "added" ? (
-          <>
-            <span>{formatSimpleValue(value)}</span>
-            <span className="font-medium px-1 rounded bg-emerald-500/15 text-emerald-400">new</span>
-          </>
-        ) : diffInfo?.type === "removed" ? (
-          <>
-            <span className="text-muted-foreground line-through">{formatSimpleValue(value)}</span>
-            <span className="font-medium px-1 rounded bg-red-500/15 text-red-400">removed</span>
-          </>
-        ) : (
-          <>
-            <span className="ml-1">{formatSimpleValue(value)}</span>
-            {!diffMode && isInherited && (
-              <span className="opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1 text-xs text-muted-foreground ml-1">
-                <ArrowUpFromLine className="w-3 h-3" />
-                {entry.sourceFile?.replace(".json", "")}
-              </span>
+      <AnimatePresence>
+        {!shouldHide && (
+          <motion.div
+            key={path}
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.15 }}
+            className={cn(
+              "group flex items-center gap-2 py-0.5 rounded-sm",
+              !diffMode && isInherited && "hover:bg-secondary/30 -mx-6 px-6"
             )}
-          </>
+            style={{ paddingLeft: `${indent}px`, overflow: "hidden" }}
+          >
+            <span className="w-3" /> {/* spacer to align with expand buttons */}
+            <span className="text-foreground/80">{key}:</span>
+            
+            <AnimatePresence mode="wait">
+              {diffInfo?.type === "changed" ? (
+                <motion.span
+                  key="changed"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="flex items-center gap-2"
+                >
+                  <span className="text-muted-foreground line-through">{formatSimpleValue(diffInfo.sourceValue)}</span>
+                  <span className="text-muted-foreground">→</span>
+                  <span className="font-medium px-1 rounded bg-amber-500/15 text-amber-400">{formatBadgeVal(diffInfo.targetValue)}</span>
+                </motion.span>
+              ) : diffInfo?.type === "added" ? (
+                <motion.span
+                  key="added"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="flex items-center gap-2"
+                >
+                  <span>{formatSimpleValue(value)}</span>
+                  <span className="font-medium px-1 rounded bg-emerald-500/15 text-emerald-400">new</span>
+                </motion.span>
+              ) : diffInfo?.type === "removed" ? (
+                <motion.span
+                  key="removed"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="flex items-center gap-2"
+                >
+                  <span className="text-muted-foreground line-through">{formatSimpleValue(value)}</span>
+                  <span className="font-medium px-1 rounded bg-red-500/15 text-red-400">removed</span>
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="normal"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="flex items-center gap-2"
+                >
+                  <span className="ml-1">{formatSimpleValue(value)}</span>
+                  {!diffMode && isInherited && (
+                    <span className="opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1 text-xs text-muted-foreground ml-1">
+                      <ArrowUpFromLine className="w-3 h-3" />
+                      {entry.sourceFile?.replace(".json", "")}
+                    </span>
+                  )}
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </motion.div>
         )}
-      </div>
+      </AnimatePresence>
     )
   }
 
@@ -638,9 +698,17 @@ export default function Variation4() {
         <main className="flex-1 overflow-auto">
           <div className="p-6">
             {/* Compare action bar - fixed height */}
-            <div className="h-9 mb-4 flex items-center gap-2 text-sm">
+            <div className="h-9 mb-4 flex items-center gap-2 text-sm overflow-hidden">
+              <AnimatePresence mode="wait">
               {!diffMode ? (
-                <div className="relative">
+                <motion.div
+                  key="compare-btn"
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  transition={{ duration: 0.2 }}
+                  className="relative"
+                >
                   <button
                     onClick={() => setCompareBranchDropdownOpen(!compareBranchDropdownOpen)}
                     className="flex items-center gap-2 px-3 py-1.5 text-muted-foreground hover:text-foreground bg-secondary/50 hover:bg-secondary rounded-lg transition-colors"
@@ -682,9 +750,16 @@ export default function Variation4() {
                       </div>
                     </>
                   )}
-                </div>
+                </motion.div>
               ) : (
-                <>
+                <motion.div
+                  key="diff-mode"
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 20 }}
+                  transition={{ duration: 0.2 }}
+                  className="flex items-center gap-2"
+                >
                   <span className="text-muted-foreground">Comparing</span>
                   <span className="font-medium">{selectedBranch}</span>
                   <GitCompare className="w-3.5 h-3.5 text-muted-foreground" />
@@ -739,8 +814,9 @@ export default function Variation4() {
                   >
                     <X className="w-4 h-4" />
                   </button>
-                </>
+                </motion.div>
               )}
+              </AnimatePresence>
             </div>
 
             {/* File header - fixed height */}
@@ -750,20 +826,26 @@ export default function Variation4() {
                 <h2 className="text-lg font-medium">{selectedFile}</h2>
               </div>
               <div className="flex items-center gap-3">
-                {selectedFile !== "base.json" && !diffMode && (
-                  <button
-                    onClick={() => setShowInherited(!showInherited)}
-                    className={cn(
-                      "flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors",
-                      showInherited
-                        ? "bg-accent/10 text-accent"
-                        : "bg-secondary/50 text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    <ArrowUpFromLine className="w-4 h-4" />
-                    <span>Show inherited</span>
-                  </button>
-                )}
+                <AnimatePresence>
+                  {selectedFile !== "base.json" && !diffMode && (
+                    <motion.button
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.9 }}
+                      transition={{ duration: 0.15 }}
+                      onClick={() => setShowInherited(!showInherited)}
+                      className={cn(
+                        "flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors",
+                        showInherited
+                          ? "bg-accent/10 text-accent"
+                          : "bg-secondary/50 text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <ArrowUpFromLine className="w-4 h-4" />
+                      <span>Show inherited</span>
+                    </motion.button>
+                  )}
+                </AnimatePresence>
                 <button
                   onClick={handleCopy}
                   className="flex items-center gap-2 px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground bg-secondary/50 hover:bg-secondary rounded-lg transition-colors"
@@ -775,27 +857,51 @@ export default function Variation4() {
             </div>
 
             {/* Legend - fixed height, always present */}
-            <div className="h-8 flex items-center gap-2 mb-4 pb-4 border-b border-border text-xs text-muted-foreground">
-              {diffMode ? (
-                <>
-                  <span>Diff:</span>
-                  <span className="font-medium px-1 rounded bg-emerald-500/15 text-emerald-400">new</span>
-                  <span className="font-medium px-1 rounded bg-red-500/15 text-red-400">removed</span>
-                  <span className="text-muted-foreground line-through">old</span>
-                  <span>→</span>
-                  <span className="font-medium px-1 rounded bg-amber-500/15 text-amber-400">changed</span>
-                </>
-              ) : selectedFile !== "base.json" ? (
-                <>
-                  <ArrowUpFromLine className="w-3 h-3" />
-                  <span>Hover to see inherited values from:</span>
-                  <span className="font-mono">
-                    base{selectedFile === "production.json" && " → preview"}
-                  </span>
-                </>
-              ) : (
-                <span>Base configuration layer</span>
-              )}
+            <div className="h-8 flex items-center gap-2 mb-4 pb-4 border-b border-border text-xs text-muted-foreground overflow-hidden">
+              <AnimatePresence mode="wait">
+                {diffMode ? (
+                  <motion.div
+                    key="diff-legend"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.2 }}
+                    className="flex items-center gap-2"
+                  >
+                    <span>Diff:</span>
+                    <span className="font-medium px-1 rounded bg-emerald-500/15 text-emerald-400">new</span>
+                    <span className="font-medium px-1 rounded bg-red-500/15 text-red-400">removed</span>
+                    <span className="text-muted-foreground line-through">old</span>
+                    <span>→</span>
+                    <span className="font-medium px-1 rounded bg-amber-500/15 text-amber-400">changed</span>
+                  </motion.div>
+                ) : selectedFile !== "base.json" ? (
+                  <motion.div
+                    key="inherit-legend"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.2 }}
+                    className="flex items-center gap-2"
+                  >
+                    <ArrowUpFromLine className="w-3 h-3" />
+                    <span>Hover to see inherited values from:</span>
+                    <span className="font-mono">
+                      base{selectedFile === "production.json" && " → preview"}
+                    </span>
+                  </motion.div>
+                ) : (
+                  <motion.span
+                    key="base-legend"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    Base configuration layer
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </div>
 
             {selectedFile !== "base.json" && mergedConfig ? (
