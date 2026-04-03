@@ -774,9 +774,8 @@ export default function Variation4() {
                     >
                       <X className="w-4 h-4" />
                     </button>
-                  </motion.div>
+                  </div>
                 )}
-              </AnimatePresence>
             </div>
 
             {/* File header - fixed height */}
@@ -786,26 +785,20 @@ export default function Variation4() {
                 <h2 className="text-lg font-medium">{selectedFile}</h2>
               </div>
               <div className="flex items-center gap-3">
-                <AnimatePresence>
-                  {selectedFile !== "base.json" && !diffMode && (
-                    <motion.button
-                      initial={{ opacity: 0, scale: 0.9 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.9 }}
-                      transition={{ duration: 0.15 }}
-                      onClick={() => setShowInherited(!showInherited)}
-                      className={cn(
-                        "flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors",
-                        showInherited
-                          ? "bg-accent/10 text-accent"
-                          : "bg-secondary/50 text-muted-foreground hover:text-foreground"
-                      )}
-                    >
-                      <ArrowUpFromLine className="w-4 h-4" />
-                      <span>Show inherited</span>
-                    </motion.button>
-                  )}
-                </AnimatePresence>
+                {selectedFile !== "base.json" && !diffMode && (
+                  <button
+                    onClick={() => setShowInherited(!showInherited)}
+                    className={cn(
+                      "flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors",
+                      showInherited
+                        ? "bg-accent/10 text-accent"
+                        : "bg-secondary/50 text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    <ArrowUpFromLine className="w-4 h-4" />
+                    <span>Show inherited</span>
+                  </button>
+                )}
                 <button
                   onClick={handleCopy}
                   className="flex items-center gap-2 px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground bg-secondary/50 hover:bg-secondary rounded-lg transition-colors"
@@ -817,51 +810,25 @@ export default function Variation4() {
             </div>
 
             {/* Legend - fixed height, always present */}
-            <div className="h-8 flex items-center gap-2 mb-4 pb-4 border-b border-border text-xs text-muted-foreground overflow-hidden">
-              <AnimatePresence mode="wait">
-                {diffMode ? (
-                  <motion.div
-                    key="diff-legend"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.2 }}
-                    className="flex items-center gap-2"
-                  >
-                    <span>Diff:</span>
-                    <span className="font-medium px-1 rounded bg-emerald-500/15 text-emerald-400">new</span>
-                    <span className="font-medium px-1 rounded bg-red-500/15 text-red-400">removed</span>
-                    <span className="text-muted-foreground line-through">old</span>
-                    <span>→</span>
-                    <span className="font-medium px-1 rounded bg-amber-500/15 text-amber-400">changed</span>
-                  </motion.div>
-                ) : selectedFile !== "base.json" ? (
-                  <motion.div
-                    key="inherit-legend"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.2 }}
-                    className="flex items-center gap-2"
-                  >
-                    <ArrowUpFromLine className="w-3 h-3" />
-                    <span>Hover to see inherited values from:</span>
-                    <span className="font-mono">
-                      base{selectedFile === "production.json" && " → preview"}
-                    </span>
-                  </motion.div>
-                ) : (
-                  <motion.span
-                    key="base-legend"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    Base configuration layer
-                  </motion.span>
-                )}
-              </AnimatePresence>
+            <div className="h-8 flex items-center gap-2 mb-4 pb-4 border-b border-border text-xs text-muted-foreground">
+              {diffMode ? (
+                <div className="flex items-center gap-2">
+                  <span>Diff:</span>
+                  <span className="font-medium px-1 rounded bg-emerald-500/15 text-emerald-400">new</span>
+                  <span className="font-medium px-1 rounded bg-red-500/15 text-red-400">removed</span>
+                  <span className="text-muted-foreground line-through">old</span>
+                  <span>→</span>
+                  <span className="font-medium px-1 rounded bg-amber-500/15 text-amber-400">changed</span>
+                </div>
+              ) : selectedFile !== "base.json" ? (
+                <div className="flex items-center gap-2">
+                  <ArrowUpFromLine className="w-3 h-3" />
+                  <span>Hover to see inherited values from:</span>
+                  <span className="font-mono">base{selectedFile === "production.json" && " → preview"}</span>
+                </div>
+              ) : (
+                <span>Base configuration layer</span>
+              )}
             </div>
 
             {selectedFile !== "base.json" && mergedConfig ? (
