@@ -18,6 +18,10 @@ import {
   FileJson,
   ChevronDown,
   Search,
+  X,
+  Plus,
+  Minus,
+  Equal,
 } from "lucide-react"
 
 const branches = [
@@ -100,10 +104,128 @@ export default function Variation4() {
   const [copied, setCopied] = useState(false)
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set(["api", "auth", "external"]))
   const [branchDropdownOpen, setBranchDropdownOpen] = useState(false)
+  const [diffMode, setDiffMode] = useState(false)
+  const [compareBranch, setCompareBranch] = useState<string | null>(null)
+  const [compareBranchDropdownOpen, setCompareBranchDropdownOpen] = useState(false)
 
   const currentBranch = branches.find((b) => b.name === selectedBranch)
   const currentConfig = branchTypeConfig[currentBranch?.type || "feature"]
   const BranchIcon = currentConfig?.icon || GitBranch
+
+  const targetBranch = compareBranch ? branches.find((b) => b.name === compareBranch) : null
+  const targetConfig = targetBranch ? branchTypeConfig[targetBranch.type] : null
+  const TargetBranchIcon = targetConfig?.icon || GitBranch
+
+  // Mock different config data for comparison (in reality would come from different branches)
+  const compareConfigData: Record<string, object> = {
+    "base.json": {
+      project_id: "plgwxrdtjycuupfwqqfr",
+      workflow_profile: "branching-local", // changed
+      schema_management: "declarative",
+      config_source: "code",
+      api: {
+        schemas: ["public"], // removed graphql_public
+        extra_search_path: ["public", "extensions"],
+        max_rows: 50, // changed
+      },
+      auth: {
+        site_url: "http://localhost:3000",
+        jwt_expiry: 3600,
+        enable_signup: true,
+      },
+    },
+    "preview.json": {
+      auth: {
+        site_url: "https://staging.myapp.com", // changed
+        enable_anonymous_sign_ins: false, // changed
+      },
+      api: {
+        max_rows: 200, // changed
+      },
+      // new field
+      debug: {
+        enabled: true,
+        log_level: "verbose",
+      },
+    },
+    "production.json": {
+      production_branch: "main",
+      auth: {
+        site_url: "https://myapp.com",
+        jwt_expiry: 3600, // changed
+        enable_anonymous_sign_ins: false,
+        external: {
+          github: {
+            enabled: true,
+            client_id: "Ov23liABC123DEF456GH",
+          },
+          // google removed
+        },
+      },
+      api: {
+        max_rows: 500, // changed
+      },
+    },
+  }
+
+  // Compute diff between two objects
+  const computeDiff = (source: object, target: object, path = ""): Array<{
+    path: string
+    key: string
+    type: "added" | "removed" | "changed" | "unchanged"
+    sourceValue?: unknown
+    targetValue?: unknown
+    indent: number
+  }> => {
+    const results: Array<{
+      path: string
+      key: string
+      type: "added" | "removed" | "changed" | "unchanged"
+      sourceValue?: unknown
+      targetValue?: unknown
+      indent: number
+    }> = []
+    
+    const allKeys = new Set([...Object.keys(source), ...Object.keys(target)])
+    const indent = path.split(".").filter(Boolean).length
+    
+    allKeys.forEach((key) => {
+      const sourceVal = (source as Record<string, unknown>)[key]
+      const targetVal = (target as Record<string, unknown>)[key]
+      const fullPath = path ? `${path}.${key}` : key
+      
+      if (sourceVal === undefined) {
+        results.push({ path: fullPath, key, type: "added", targetValue: targetVal, indent })
+      } else if (targetVal === undefined) {
+        results.push({ path: fullPath, key, type: "removed", sourceValue: sourceVal, indent })
+      } else if (typeof sourceVal === "object" && typeof targetVal === "object" && 
+                 sourceVal !== null && targetVal !== null && 
+                 !Array.isArray(sourceVal) && !Array.isArray(targetVal)) {
+        results.push({ path: fullPath, key, type: "unchanged", indent })
+        results.push(...computeDiff(sourceVal as object, targetVal as object, fullPath))
+      } else if (JSON.stringify(sourceVal) !== JSON.stringify(targetVal)) {
+        results.push({ path: fullPath, key, type: "changed", sourceValue: sourceVal, targetValue: targetVal, indent })
+      } else {
+        results.push({ path: fullPath, key, type: "unchanged", sourceValue: sourceVal, indent })
+      }
+    })
+    
+    return results
+  }
+
+  const diffResults = diffMode && compareBranch 
+    ? computeDiff(configData[selectedFile], compareConfigData[selectedFile])
+    : []
+
+  const startDiff = (branch: string) => {
+    setCompareBranch(branch)
+    setDiffMode(true)
+  }
+
+  const exitDiff = () => {
+    setDiffMode(false)
+    setCompareBranch(null)
+  }
 
   const toggleExpand = (key: string) => {
     const newExpanded = new Set(expandedKeys)
@@ -231,10 +353,74 @@ export default function Variation4() {
               <Clock className="w-4 h-4" />
               <span>Pushed {currentBranch?.lastPushed}</span>
             </div>
-            <button className="flex items-center gap-2 px-3 py-1.5 text-sm bg-secondary/50 hover:bg-secondary rounded-lg transition-colors">
-              <GitCompare className="w-4 h-4" />
-              <span>Compare</span>
-            </button>
+            
+            {diffMode ? (
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">vs</span>
+                
+                {/* Compare branch selector */}
+                <div className="relative">
+                  <button
+                    onClick={() => setCompareBranchDropdownOpen(!compareBranchDropdownOpen)}
+                    className="flex items-center gap-2 px-3 py-1.5 text-sm bg-secondary/50 hover:bg-secondary rounded-lg transition-colors"
+                  >
+                    {targetBranch && (
+                      <TargetBranchIcon className={cn("w-4 h-4", targetConfig?.color)} />
+                    )}
+                    <span className="font-medium">{compareBranch || "Select branch"}</span>
+                    <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                  </button>
+
+                  {compareBranchDropdownOpen && (
+                    <>
+                      <div className="fixed inset-0 z-10" onClick={() => setCompareBranchDropdownOpen(false)} />
+                      <div className="absolute top-full right-0 mt-2 w-72 bg-card border border-border rounded-xl shadow-2xl z-20 overflow-hidden">
+                        <div className="max-h-64 overflow-auto py-1">
+                          {branches.filter(b => b.name !== selectedBranch).map((branch) => {
+                            const config = branchTypeConfig[branch.type]
+                            const Icon = config?.icon || GitBranch
+                            return (
+                              <button
+                                key={branch.name}
+                                onClick={() => {
+                                  startDiff(branch.name)
+                                  setCompareBranchDropdownOpen(false)
+                                }}
+                                className={cn(
+                                  "w-full text-left px-3 py-2 flex items-center justify-between hover:bg-secondary/50 transition-colors",
+                                  compareBranch === branch.name && "bg-secondary/50"
+                                )}
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <Icon className={cn("w-4 h-4 shrink-0", config?.color)} />
+                                  <span className="truncate">{branch.name}</span>
+                                </div>
+                                <span className="text-xs text-muted-foreground shrink-0 ml-2">{branch.lastPushed}</span>
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <button
+                  onClick={exitDiff}
+                  className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <button 
+                onClick={() => setDiffMode(true)}
+                className="flex items-center gap-2 px-3 py-1.5 text-sm bg-secondary/50 hover:bg-secondary rounded-lg transition-colors"
+              >
+                <GitCompare className="w-4 h-4" />
+                <span>Compare</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -301,14 +487,107 @@ export default function Variation4() {
               </button>
             </div>
 
-            <div className="font-mono text-sm leading-relaxed">
-              {Object.entries(configData[selectedFile]).map(([key, value]) => (
-                <div key={key} className="py-0.5">
-                  <span className="text-foreground/80">{key}:</span>
-                  <span className="ml-2">{renderValue(value, key, 0)}</span>
+            {diffMode && compareBranch ? (
+              <div className="font-mono text-sm">
+                {/* Diff legend */}
+                <div className="flex items-center gap-6 mb-4 pb-4 border-b border-border text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="w-4 h-4 flex items-center justify-center rounded bg-emerald-500/20">
+                      <Plus className="w-3 h-3 text-emerald-400" />
+                    </span>
+                    <span className="text-muted-foreground">Added in {compareBranch}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-4 h-4 flex items-center justify-center rounded bg-red-500/20">
+                      <Minus className="w-3 h-3 text-red-400" />
+                    </span>
+                    <span className="text-muted-foreground">Removed from {selectedBranch}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-4 h-4 flex items-center justify-center rounded bg-amber-500/20">
+                      <Equal className="w-3 h-3 text-amber-400" />
+                    </span>
+                    <span className="text-muted-foreground">Modified</span>
+                  </div>
                 </div>
-              ))}
-            </div>
+
+                {/* Diff lines */}
+                <div className="space-y-0.5">
+                  {diffResults.map((item, idx) => {
+                    const indentPx = item.indent * 16
+                    
+                    if (item.type === "unchanged" && item.sourceValue === undefined) {
+                      // Object header
+                      return (
+                        <div key={idx} style={{ paddingLeft: indentPx }} className="py-0.5 text-foreground/70">
+                          {item.key}: {"{"}
+                        </div>
+                      )
+                    }
+                    
+                    const formatValue = (val: unknown) => {
+                      if (typeof val === "string") return `"${val}"`
+                      if (typeof val === "object" && val !== null) return JSON.stringify(val)
+                      return String(val)
+                    }
+                    
+                    if (item.type === "added") {
+                      return (
+                        <div key={idx} style={{ paddingLeft: indentPx }} className="py-0.5 flex items-start gap-2 bg-emerald-500/5 -mx-6 px-6">
+                          <Plus className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                          <span>
+                            <span className="text-foreground/80">{item.key}:</span>
+                            <span className="ml-2 text-emerald-400">{formatValue(item.targetValue)}</span>
+                          </span>
+                        </div>
+                      )
+                    }
+                    
+                    if (item.type === "removed") {
+                      return (
+                        <div key={idx} style={{ paddingLeft: indentPx }} className="py-0.5 flex items-start gap-2 bg-red-500/5 -mx-6 px-6">
+                          <Minus className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                          <span>
+                            <span className="text-foreground/80">{item.key}:</span>
+                            <span className="ml-2 text-red-400 line-through">{formatValue(item.sourceValue)}</span>
+                          </span>
+                        </div>
+                      )
+                    }
+                    
+                    if (item.type === "changed") {
+                      return (
+                        <div key={idx} style={{ paddingLeft: indentPx }} className="py-0.5 flex items-start gap-2 bg-amber-500/5 -mx-6 px-6">
+                          <Equal className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                          <span>
+                            <span className="text-foreground/80">{item.key}:</span>
+                            <span className="ml-2 text-red-400 line-through">{formatValue(item.sourceValue)}</span>
+                            <span className="mx-2 text-muted-foreground">→</span>
+                            <span className="text-emerald-400">{formatValue(item.targetValue)}</span>
+                          </span>
+                        </div>
+                      )
+                    }
+                    
+                    // unchanged leaf value
+                    return (
+                      <div key={idx} style={{ paddingLeft: indentPx }} className="py-0.5 text-foreground/50">
+                        {item.key}: {formatValue(item.sourceValue)}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="font-mono text-sm leading-relaxed">
+                {Object.entries(configData[selectedFile]).map(([key, value]) => (
+                  <div key={key} className="py-0.5">
+                    <span className="text-foreground/80">{key}:</span>
+                    <span className="ml-2">{renderValue(value, key, 0)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </main>
       </div>
