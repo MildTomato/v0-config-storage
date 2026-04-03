@@ -748,29 +748,7 @@ export default function Variation4() {
 
             {diffMode && compareBranch ? (
               <div className="font-mono text-sm">
-                {/* Diff legend */}
-                <div className="flex items-center gap-6 mb-4 pb-4 border-b border-border text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="w-4 h-4 flex items-center justify-center rounded bg-emerald-500/20">
-                      <Plus className="w-3 h-3 text-emerald-400" />
-                    </span>
-                    <span className="text-muted-foreground">Added in {compareBranch}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-4 h-4 flex items-center justify-center rounded bg-red-500/20">
-                      <Minus className="w-3 h-3 text-red-400" />
-                    </span>
-                    <span className="text-muted-foreground">Removed from {selectedBranch}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-4 h-4 flex items-center justify-center rounded bg-amber-500/20">
-                      <Equal className="w-3 h-3 text-amber-400" />
-                    </span>
-                    <span className="text-muted-foreground">Modified</span>
-                  </div>
-                </div>
-
-                {/* Diff lines */}
+                {/* Diff lines - show everything with badges for changes */}
                 <div className="space-y-0.5">
                   {diffResults.map((item, idx) => {
                     const indentPx = item.indent * 16
@@ -785,44 +763,44 @@ export default function Variation4() {
                     }
                     
                     const formatValue = (val: unknown) => {
-                      if (typeof val === "string") return `"${val}"`
-                      if (typeof val === "object" && val !== null) return JSON.stringify(val)
-                      return String(val)
+                      if (typeof val === "string") return <span className="text-emerald-400">&quot;{val}&quot;</span>
+                      if (typeof val === "boolean") return <span className="text-sky-400">{String(val)}</span>
+                      if (typeof val === "number") return <span className="text-amber-400">{val}</span>
+                      if (Array.isArray(val)) return <span className="text-emerald-400">[{val.map(v => typeof v === "string" ? `"${v}"` : v).join(", ")}]</span>
+                      if (typeof val === "object" && val !== null) return <span className="text-foreground/60">{JSON.stringify(val)}</span>
+                      return <span>{String(val)}</span>
                     }
                     
                     if (item.type === "added") {
                       return (
-                        <div key={idx} style={{ paddingLeft: indentPx }} className="py-0.5 flex items-start gap-2 bg-emerald-500/5 -mx-6 px-6">
-                          <Plus className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                          <span>
-                            <span className="text-foreground/80">{item.key}:</span>
-                            <span className="ml-2 text-emerald-400">{formatValue(item.targetValue)}</span>
-                          </span>
+                        <div key={idx} style={{ paddingLeft: indentPx }} className="py-0.5 flex items-center gap-2">
+                          <span className="w-3" />
+                          <span className="text-foreground/80">{item.key}:</span>
+                          <span>{formatValue(item.targetValue)}</span>
+                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">new</span>
                         </div>
                       )
                     }
                     
                     if (item.type === "removed") {
                       return (
-                        <div key={idx} style={{ paddingLeft: indentPx }} className="py-0.5 flex items-start gap-2 bg-red-500/5 -mx-6 px-6">
-                          <Minus className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-                          <span>
-                            <span className="text-foreground/80">{item.key}:</span>
-                            <span className="ml-2 text-red-400 line-through">{formatValue(item.sourceValue)}</span>
-                          </span>
+                        <div key={idx} style={{ paddingLeft: indentPx }} className="py-0.5 flex items-center gap-2">
+                          <span className="w-3" />
+                          <span className="text-muted-foreground">{item.key}:</span>
+                          <span className="text-muted-foreground">{formatValue(item.sourceValue)}</span>
+                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-red-500/15 text-red-400">removed</span>
                         </div>
                       )
                     }
                     
                     if (item.type === "changed") {
                       return (
-                        <div key={idx} style={{ paddingLeft: indentPx }} className="py-0.5 flex items-start gap-2 bg-amber-500/5 -mx-6 px-6">
-                          <Equal className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                          <span>
-                            <span className="text-foreground/80">{item.key}:</span>
-                            <span className="ml-2 text-red-400 line-through">{formatValue(item.sourceValue)}</span>
-                            <span className="mx-2 text-muted-foreground">→</span>
-                            <span className="text-emerald-400">{formatValue(item.targetValue)}</span>
+                        <div key={idx} style={{ paddingLeft: indentPx }} className="py-0.5 flex items-center gap-2">
+                          <span className="w-3" />
+                          <span className="text-foreground/80">{item.key}:</span>
+                          <span>{formatValue(item.targetValue)}</span>
+                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400">
+                            was {typeof item.sourceValue === "string" ? `"${item.sourceValue}"` : String(item.sourceValue)}
                           </span>
                         </div>
                       )
@@ -830,8 +808,10 @@ export default function Variation4() {
                     
                     // unchanged leaf value
                     return (
-                      <div key={idx} style={{ paddingLeft: indentPx }} className="py-0.5 text-foreground/50">
-                        {item.key}: {formatValue(item.sourceValue)}
+                      <div key={idx} style={{ paddingLeft: indentPx }} className="py-0.5 flex items-center gap-2">
+                        <span className="w-3" />
+                        <span className="text-foreground/80">{item.key}:</span>
+                        <span>{formatValue(item.sourceValue)}</span>
                       </div>
                     )
                   })}
