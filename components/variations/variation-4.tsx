@@ -791,9 +791,10 @@ export default function Variation4() {
                         <div key={idx} style={{ paddingLeft: indentPx }} className="py-0.5 flex items-center gap-2">
                           <span className="w-3" />
                           <span className="text-foreground/80">{item.key}:</span>
-                          <span>{formatValue(item.targetValue)}</span>
+                          <span className="text-muted-foreground">{formatValue(item.sourceValue)}</span>
+                          <span className="text-muted-foreground">→</span>
                           <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400">
-                            {formatBadgeVal(item.sourceValue)} → {formatBadgeVal(item.targetValue)}
+                            {formatBadgeVal(item.targetValue)}
                           </span>
                         </div>
                       )
