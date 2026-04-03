@@ -480,13 +480,18 @@ export default function Variation4() {
           <AnimatePresence>
             {isExpanded && (
               <motion.div
+                key={`${path}-children`}
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: "auto", opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
                 transition={{ duration: 0.2 }}
                 style={{ overflow: "hidden" }}
               >
-                {children.map((child) => renderMergedValue(child, `${path}.${child.key}`, indent + 16))}
+                {children.map((child) => (
+                  <div key={`${path}.${child.key}`}>
+                    {renderMergedValue(child, `${path}.${child.key}`, indent + 16)}
+                  </div>
+                ))}
               </motion.div>
             )}
           </AnimatePresence>
@@ -502,10 +507,10 @@ export default function Variation4() {
     // Hide inherited values if toggle is off (but always show sections) - only when not diffing
     const shouldHide = isInherited && !showInherited && !diffMode
 
+    if (shouldHide) return null
+
     return (
-      <AnimatePresence>
-        {!shouldHide && (
-          <motion.div
+      <motion.div
             key={path}
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
@@ -573,9 +578,7 @@ export default function Variation4() {
                 </motion.span>
               )}
             </AnimatePresence>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      </motion.div>
     )
   }
 
