@@ -769,7 +769,7 @@ export default function Variation4() {
                           <span className="w-3" />
                           <span className="text-foreground/80">{item.key}:</span>
                           <span>{formatValue(item.targetValue)}</span>
-                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">new</span>
+                          <span className="font-medium px-1 rounded bg-emerald-500/15 text-emerald-400">new</span>
                         </div>
                       )
                     }
@@ -780,7 +780,7 @@ export default function Variation4() {
                           <span className="w-3" />
                           <span className="text-muted-foreground line-through">{item.key}:</span>
                           <span className="line-through">{formatValue(item.sourceValue)}</span>
-                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-red-500/15 text-red-400 no-underline">removed</span>
+                          <span className="font-medium px-1 rounded bg-red-500/15 text-red-400">removed</span>
                         </div>
                       )
                     }
@@ -793,9 +793,7 @@ export default function Variation4() {
                           <span className="text-foreground/80">{item.key}:</span>
                           <span className="text-muted-foreground">{formatValue(item.sourceValue)}</span>
                           <span className="text-muted-foreground">→</span>
-                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400">
-                            {formatBadgeVal(item.targetValue)}
-                          </span>
+                          <span className="font-medium px-1 rounded bg-amber-500/15 text-amber-400">{formatBadgeVal(item.targetValue)}</span>
                         </div>
                       )
                     }
