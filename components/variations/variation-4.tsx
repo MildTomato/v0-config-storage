@@ -215,8 +215,40 @@ export default function Variation4() {
     return results
   }
 
+  // Deep merge helper for computing resolved config
+  const deepMerge = (base: Record<string, unknown>, ...layers: Record<string, unknown>[]): Record<string, unknown> => {
+    const result = { ...base }
+    for (const layer of layers) {
+      for (const key of Object.keys(layer)) {
+        if (
+          typeof result[key] === "object" && result[key] !== null && !Array.isArray(result[key]) &&
+          typeof layer[key] === "object" && layer[key] !== null && !Array.isArray(layer[key])
+        ) {
+          result[key] = deepMerge(result[key] as Record<string, unknown>, layer[key] as Record<string, unknown>)
+        } else {
+          result[key] = layer[key]
+        }
+      }
+    }
+    return result
+  }
+
+  // Get fully resolved config for a file (with inheritance)
+  const getResolvedConfig = (file: string, data: Record<string, Record<string, object>>) => {
+    if (file === "base.json") return data["base.json"]
+    if (file === "preview.json") return deepMerge(data["base.json"] as Record<string, unknown>, data["preview.json"] as Record<string, unknown>)
+    return deepMerge(
+      data["base.json"] as Record<string, unknown>, 
+      data["preview.json"] as Record<string, unknown>, 
+      data["production.json"] as Record<string, unknown>
+    )
+  }
+
   const diffResults = diffMode && compareBranch 
-    ? computeDiff(configData[selectedFile], compareConfigData[selectedFile])
+    ? computeDiff(
+        getResolvedConfig(selectedFile, configData as Record<string, Record<string, object>>), 
+        getResolvedConfig(selectedFile, compareConfigData as Record<string, Record<string, object>>)
+      )
     : []
 
   const startDiff = (branch: string) => {
