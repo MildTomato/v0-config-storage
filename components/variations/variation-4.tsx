@@ -1,8 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { motion, AnimatePresence } from "motion/react"
-
+import { motion, AnimatePresence } from "framer-motion"
+import { cn } from "@/lib/utils"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,9 +27,6 @@ import {
   ChevronDown,
   Search,
   X,
-  Plus,
-  Minus,
-  Equal,
   ArrowUpFromLine,
 } from "lucide-react"
 
@@ -385,7 +382,7 @@ export default function Variation4() {
     if (Array.isArray(value)) {
       return (
         <span className="text-emerald-400">
-          [{value.map((v, i) => (typeof v === "string" ? `"${v}"` : v)).join(", ")}]
+          [{value.map((v) => (typeof v === "string" ? `"${v}"` : v)).join(", ")}]
         </span>
       )
     }
