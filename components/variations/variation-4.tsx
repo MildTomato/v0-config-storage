@@ -404,7 +404,7 @@ export default function Variation4() {
     if (children && children.length > 0) {
       return (
         <div key={path}>
-          <div className="flex items-center gap-2 py-0.5" style={{ paddingLeft: `${indent}px` }}>
+          <div className="group flex items-center gap-2 py-0.5" style={{ paddingLeft: `${indent}px` }}>
             <button
               onClick={() => toggleExpand(path)}
               className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
@@ -414,9 +414,8 @@ export default function Variation4() {
             <span className={sourceStyles[source]}>{key}:</span>
             <span className="text-foreground/60">{`{${children.length}}`}</span>
             {source === "base" && showInherited && (
-              <span className="flex items-center gap-1 text-xs text-muted-foreground ml-2">
-                <ArrowUpFromLine className="w-3 h-3" />
-                <span>base</span>
+              <span className="opacity-0 group-hover:opacity-100 transition-opacity text-xs text-muted-foreground ml-1">
+                from base
               </span>
             )}
           </div>
@@ -438,9 +437,10 @@ export default function Variation4() {
       <div
         key={path}
         className={cn(
-          "flex items-center gap-2 py-0.5",
+          "group flex items-center gap-2 py-0.5 rounded-sm transition-colors",
           source === "override" && "bg-amber-500/5 -mx-6 px-6",
-          source === "layer" && "bg-emerald-500/5 -mx-6 px-6"
+          source === "layer" && "bg-emerald-500/5 -mx-6 px-6",
+          source === "base" && "hover:bg-secondary/30 -mx-6 px-6"
         )}
         style={{ paddingLeft: `${indent}px` }}
       >
@@ -448,22 +448,15 @@ export default function Variation4() {
         <span className={sourceStyles[source]}>{key}:</span>
         <span className="ml-1">{formatSimpleValue(value)}</span>
         {source === "base" && (
-          <span className="flex items-center gap-1 text-xs text-muted-foreground ml-2">
-            <ArrowUpFromLine className="w-3 h-3" />
-            <span>inherited</span>
+          <span className="opacity-0 group-hover:opacity-100 transition-opacity text-xs text-muted-foreground ml-1">
+            inherited
           </span>
         )}
         {source === "override" && (
-          <span className="flex items-center gap-1 text-xs text-amber-400 ml-2">
-            <Equal className="w-3 h-3" />
-            <span>override</span>
-          </span>
+          <span className="text-xs text-amber-400/70 ml-1">override</span>
         )}
         {source === "layer" && (
-          <span className="flex items-center gap-1 text-xs text-emerald-400 ml-2">
-            <Plus className="w-3 h-3" />
-            <span>new</span>
-          </span>
+          <span className="text-xs text-emerald-400/70 ml-1">new</span>
         )}
       </div>
     )
