@@ -591,13 +591,13 @@ export default function Variation4() {
         {/* Right: Config viewer */}
         <main className="flex-1 overflow-auto">
           <div className="p-6">
-            {/* Compare action - inline */}
-            {!diffMode ? (
-              <div className="mb-4 flex items-center gap-3">
+            {/* Compare action bar - fixed height */}
+            <div className="h-9 mb-4 flex items-center gap-2 text-sm">
+              {!diffMode ? (
                 <div className="relative">
                   <button
                     onClick={() => setCompareBranchDropdownOpen(!compareBranchDropdownOpen)}
-                    className="flex items-center gap-2 px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground bg-secondary/50 hover:bg-secondary rounded-lg transition-colors"
+                    className="flex items-center gap-2 px-3 py-1.5 text-muted-foreground hover:text-foreground bg-secondary/50 hover:bg-secondary rounded-lg transition-colors"
                   >
                     <GitCompare className="w-4 h-4" />
                     <span>Compare</span>
@@ -637,67 +637,68 @@ export default function Variation4() {
                     </>
                   )}
                 </div>
-              </div>
-            ) : (
-              <div className="mb-4 flex items-center gap-2 text-sm">
-                <span className="text-muted-foreground">Comparing</span>
-                <span className="font-medium">{selectedBranch}</span>
-                <GitCompare className="w-3.5 h-3.5 text-muted-foreground" />
-                <div className="relative">
-                  <button
-                    onClick={() => setCompareBranchDropdownOpen(!compareBranchDropdownOpen)}
-                    className="flex items-center gap-1.5 px-2 py-1 bg-secondary/50 hover:bg-secondary rounded transition-colors"
-                  >
-                    {targetBranch && (
-                      <TargetBranchIcon className={cn("w-3.5 h-3.5", targetConfig?.color)} />
-                    )}
-                    <span className="font-medium">{compareBranch}</span>
-                    <ChevronDown className="w-3 h-3 text-muted-foreground" />
-                  </button>
+              ) : (
+                <>
+                  <span className="text-muted-foreground">Comparing</span>
+                  <span className="font-medium">{selectedBranch}</span>
+                  <GitCompare className="w-3.5 h-3.5 text-muted-foreground" />
+                  <div className="relative">
+                    <button
+                      onClick={() => setCompareBranchDropdownOpen(!compareBranchDropdownOpen)}
+                      className="flex items-center gap-1.5 px-2 py-1 bg-secondary/50 hover:bg-secondary rounded transition-colors"
+                    >
+                      {targetBranch && (
+                        <TargetBranchIcon className={cn("w-3.5 h-3.5", targetConfig?.color)} />
+                      )}
+                      <span className="font-medium">{compareBranch}</span>
+                      <ChevronDown className="w-3 h-3 text-muted-foreground" />
+                    </button>
 
-                  {compareBranchDropdownOpen && (
-                    <>
-                      <div className="fixed inset-0 z-10" onClick={() => setCompareBranchDropdownOpen(false)} />
-                      <div className="absolute top-full left-0 mt-1 w-72 bg-card border border-border rounded-lg shadow-xl z-20 overflow-hidden">
-                        <div className="max-h-64 overflow-auto py-1">
-                          {branches.filter(b => b.name !== selectedBranch).map((branch) => {
-                            const config = branchTypeConfig[branch.type]
-                            const Icon = config?.icon || GitBranch
-                            return (
-                              <button
-                                key={branch.name}
-                                onClick={() => {
-                                  startDiff(branch.name)
-                                  setCompareBranchDropdownOpen(false)
-                                }}
-                                className={cn(
-                                  "w-full text-left px-3 py-2 flex items-center justify-between hover:bg-secondary/50 transition-colors",
-                                  compareBranch === branch.name && "bg-secondary/50"
-                                )}
-                              >
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <Icon className={cn("w-3.5 h-3.5 shrink-0", config?.color)} />
-                                  <span className="text-sm truncate">{branch.name}</span>
-                                </div>
-                                <span className="text-xs text-muted-foreground shrink-0 ml-2">{branch.lastPushed}</span>
-                              </button>
-                            )
-                          })}
+                    {compareBranchDropdownOpen && (
+                      <>
+                        <div className="fixed inset-0 z-10" onClick={() => setCompareBranchDropdownOpen(false)} />
+                        <div className="absolute top-full left-0 mt-1 w-72 bg-card border border-border rounded-lg shadow-xl z-20 overflow-hidden">
+                          <div className="max-h-64 overflow-auto py-1">
+                            {branches.filter(b => b.name !== selectedBranch).map((branch) => {
+                              const config = branchTypeConfig[branch.type]
+                              const Icon = config?.icon || GitBranch
+                              return (
+                                <button
+                                  key={branch.name}
+                                  onClick={() => {
+                                    startDiff(branch.name)
+                                    setCompareBranchDropdownOpen(false)
+                                  }}
+                                  className={cn(
+                                    "w-full text-left px-3 py-2 flex items-center justify-between hover:bg-secondary/50 transition-colors",
+                                    compareBranch === branch.name && "bg-secondary/50"
+                                  )}
+                                >
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <Icon className={cn("w-3.5 h-3.5 shrink-0", config?.color)} />
+                                    <span className="text-sm truncate">{branch.name}</span>
+                                  </div>
+                                  <span className="text-xs text-muted-foreground shrink-0 ml-2">{branch.lastPushed}</span>
+                                </button>
+                              )
+                            })}
+                          </div>
                         </div>
-                      </div>
-                    </>
-                  )}
-                </div>
-                <button
-                  onClick={exitDiff}
-                  className="p-1 text-muted-foreground hover:text-foreground rounded transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            )}
+                      </>
+                    )}
+                  </div>
+                  <button
+                    onClick={exitDiff}
+                    className="p-1 text-muted-foreground hover:text-foreground rounded transition-colors"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </>
+              )}
+            </div>
 
-            <div className="flex items-center justify-between mb-4">
+            {/* File header - fixed height */}
+            <div className="h-10 flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <FileJson className="w-5 h-5 text-accent" />
                 <h2 className="text-lg font-medium">{selectedFile}</h2>
@@ -727,16 +728,29 @@ export default function Variation4() {
               </div>
             </div>
 
-            {/* Legend for non-base files */}
-            {selectedFile !== "base.json" && !diffMode && (
-              <div className="flex items-center gap-2 mb-4 pb-4 border-b border-border text-xs text-muted-foreground">
-                <ArrowUpFromLine className="w-3 h-3" />
-                <span>Hover to see inherited values from:</span>
-                <span className="font-mono">
-                  base{selectedFile === "production.json" && " → preview"}
-                </span>
-              </div>
-            )}
+            {/* Legend - fixed height, always present */}
+            <div className="h-8 flex items-center gap-2 mb-4 pb-4 border-b border-border text-xs text-muted-foreground">
+              {diffMode ? (
+                <>
+                  <span>Diff:</span>
+                  <span className="font-medium px-1 rounded bg-emerald-500/15 text-emerald-400">new</span>
+                  <span className="font-medium px-1 rounded bg-red-500/15 text-red-400">removed</span>
+                  <span className="text-muted-foreground line-through">old</span>
+                  <span>→</span>
+                  <span className="font-medium px-1 rounded bg-amber-500/15 text-amber-400">changed</span>
+                </>
+              ) : selectedFile !== "base.json" ? (
+                <>
+                  <ArrowUpFromLine className="w-3 h-3" />
+                  <span>Hover to see inherited values from:</span>
+                  <span className="font-mono">
+                    base{selectedFile === "production.json" && " → preview"}
+                  </span>
+                </>
+              ) : (
+                <span>Base configuration layer</span>
+              )}
+            </div>
 
             {diffMode && compareBranch ? (
               <div className="font-mono text-sm">
