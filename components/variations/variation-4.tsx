@@ -464,40 +464,54 @@ export default function Variation4() {
       )
     }
 
-    // Hide inherited values if toggle is off (but always show sections)
+    // Hide inherited values if toggle is off (but always show sections) - only when not diffing
     const isInherited = entry.sourceFile !== selectedFile
-    if (isInherited && !showInherited) {
+    if (isInherited && !showInherited && !diffMode) {
       return null
     }
 
-    // Determine if this is "new" in the current file
-    const isNewInCurrentFile = entry.sourceFile === selectedFile && source !== "override"
+    // Check if this value has changed in diff mode
+    const diffInfo = diffMode ? diffResults.find(d => d.path === path) : null
+    const formatBadgeVal = (v: unknown) => typeof v === "string" ? `"${v}"` : String(v)
 
     return (
       <div
         key={path}
         className={cn(
           "group flex items-center gap-2 py-0.5 rounded-sm transition-colors",
-          source === "override" && "bg-amber-500/5 -mx-6 px-6",
-          isNewInCurrentFile && "bg-emerald-500/5 -mx-6 px-6",
-          isInherited && "hover:bg-secondary/30 -mx-6 px-6"
+          !diffMode && isInherited && "hover:bg-secondary/30 -mx-6 px-6"
         )}
         style={{ paddingLeft: `${indent}px` }}
       >
         <span className="w-3" /> {/* spacer to align with expand buttons */}
-        <span className={sourceStyles[source]}>{key}:</span>
-        <span className="ml-1">{formatSimpleValue(value)}</span>
-{isInherited && (
-          <span className="opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1 text-xs text-muted-foreground ml-1">
-            <ArrowUpFromLine className="w-3 h-3" />
-            {entry.sourceFile?.replace(".json", "")}
-          </span>
-        )}
-        {source === "override" && (
-          <span className="text-xs text-amber-400/70 ml-1">override</span>
-        )}
-        {isNewInCurrentFile && (
-          <span className="text-xs text-emerald-400/70 ml-1">new</span>
+        <span className="text-foreground/80">{key}:</span>
+        
+        {diffInfo?.type === "changed" ? (
+          <>
+            <span className="text-muted-foreground line-through">{formatSimpleValue(diffInfo.sourceValue)}</span>
+            <span className="text-muted-foreground">→</span>
+            <span className="font-medium px-1 rounded bg-amber-500/15 text-amber-400">{formatBadgeVal(diffInfo.targetValue)}</span>
+          </>
+        ) : diffInfo?.type === "added" ? (
+          <>
+            <span>{formatSimpleValue(value)}</span>
+            <span className="font-medium px-1 rounded bg-emerald-500/15 text-emerald-400">new</span>
+          </>
+        ) : diffInfo?.type === "removed" ? (
+          <>
+            <span className="text-muted-foreground line-through">{formatSimpleValue(value)}</span>
+            <span className="font-medium px-1 rounded bg-red-500/15 text-red-400">removed</span>
+          </>
+        ) : (
+          <>
+            <span className="ml-1">{formatSimpleValue(value)}</span>
+            {!diffMode && isInherited && (
+              <span className="opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1 text-xs text-muted-foreground ml-1">
+                <ArrowUpFromLine className="w-3 h-3" />
+                {entry.sourceFile?.replace(".json", "")}
+              </span>
+            )}
+          </>
         )}
       </div>
     )
@@ -784,78 +798,7 @@ export default function Variation4() {
               )}
             </div>
 
-            {diffMode && compareBranch ? (
-              <div className="font-mono text-sm">
-                {/* Diff lines - show everything with badges for changes */}
-                <div className="space-y-0.5">
-                  {diffResults.map((item, idx) => {
-                    const indentPx = item.indent * 16
-                    
-                    if (item.type === "unchanged" && item.sourceValue === undefined) {
-                      // Object header
-                      return (
-                        <div key={idx} style={{ paddingLeft: indentPx }} className="py-0.5 text-foreground/70">
-                          {item.key}: {"{"}
-                        </div>
-                      )
-                    }
-                    
-                    const formatValue = (val: unknown) => {
-                      if (typeof val === "string") return <span className="text-emerald-400">&quot;{val}&quot;</span>
-                      if (typeof val === "boolean") return <span className="text-sky-400">{String(val)}</span>
-                      if (typeof val === "number") return <span className="text-amber-400">{val}</span>
-                      if (Array.isArray(val)) return <span className="text-emerald-400">[{val.map(v => typeof v === "string" ? `"${v}"` : v).join(", ")}]</span>
-                      if (typeof val === "object" && val !== null) return <span className="text-foreground/60">{JSON.stringify(val)}</span>
-                      return <span>{String(val)}</span>
-                    }
-                    
-                    if (item.type === "added") {
-                      return (
-                        <div key={idx} style={{ paddingLeft: indentPx }} className="group py-0.5 flex items-center gap-2">
-                          <span className="w-3" />
-                          <span className="text-foreground/80">{item.key}:</span>
-                          <span>{formatValue(item.targetValue)}</span>
-                          <span className="font-medium px-1 rounded bg-emerald-500/15 text-emerald-400">new</span>
-                        </div>
-                      )
-                    }
-                    
-                    if (item.type === "removed") {
-                      return (
-                        <div key={idx} style={{ paddingLeft: indentPx }} className="group py-0.5 flex items-center gap-2 opacity-50">
-                          <span className="w-3" />
-                          <span className="text-muted-foreground line-through">{item.key}:</span>
-                          <span className="line-through">{formatValue(item.sourceValue)}</span>
-                          <span className="font-medium px-1 rounded bg-red-500/15 text-red-400">removed</span>
-                        </div>
-                      )
-                    }
-                    
-                    if (item.type === "changed") {
-                      const formatBadgeVal = (v: unknown) => typeof v === "string" ? `"${v}"` : String(v)
-                      return (
-                        <div key={idx} style={{ paddingLeft: indentPx }} className="py-0.5 flex items-center gap-2">
-                          <span className="w-3" />
-                          <span className="text-foreground/80">{item.key}:</span>
-                          <span className="text-muted-foreground line-through">{formatValue(item.sourceValue)}</span>
-                          <span className="text-muted-foreground">→</span>
-                          <span className="font-medium px-1 rounded bg-amber-500/15 text-amber-400">{formatBadgeVal(item.targetValue)}</span>
-                        </div>
-                      )
-                    }
-                    
-                    // unchanged leaf value
-                    return (
-                      <div key={idx} style={{ paddingLeft: indentPx }} className="group py-0.5 flex items-center gap-2">
-                        <span className="w-3" />
-                        <span className="text-muted-foreground">{item.key}:</span>
-                        <span className="text-muted-foreground">{formatValue(item.sourceValue)}</span>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            ) : selectedFile !== "base.json" && mergedConfig ? (
+            {selectedFile !== "base.json" && mergedConfig ? (
               <div className="font-mono text-sm leading-relaxed">
                 {mergedConfig.map((entry) => renderMergedValue(entry, entry.key, 0))}
               </div>
