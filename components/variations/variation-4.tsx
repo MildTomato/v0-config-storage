@@ -245,10 +245,12 @@ export default function Variation4() {
     )
   }
 
+  // Diff: compare branch (base) vs current branch (what we changed to)
+  // Shows: "main value → current branch value"
   const diffResults = diffMode && compareBranch 
     ? computeDiff(
-        getResolvedConfig(selectedFile, configData as Record<string, Record<string, object>>), 
-        getResolvedConfig(selectedFile, compareConfigData as Record<string, Record<string, object>>)
+        getResolvedConfig(selectedFile, compareConfigData as Record<string, Record<string, object>>), 
+        getResolvedConfig(selectedFile, configData as Record<string, Record<string, object>>)
       )
     : []
 
