@@ -4,7 +4,7 @@ import { useState } from "react"
 import Variation1 from "@/components/variations/variation-1"
 import Variation2 from "@/components/variations/variation-2"
 import Variation3 from "@/components/variations/variation-3"
-import Variation4 from "@/components/variations/variation-4"
+import Variation4 from "@/components/variations/variation-4-new"
 import { cn } from "@/lib/utils"
 
 const variations = [
