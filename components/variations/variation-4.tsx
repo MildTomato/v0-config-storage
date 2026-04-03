@@ -22,6 +22,7 @@ import {
   Plus,
   Minus,
   Equal,
+  ArrowUpFromLine,
 } from "lucide-react"
 
 const branches = [
@@ -100,13 +101,14 @@ const configData: Record<string, object> = {
 
 export default function Variation4() {
   const [selectedBranch, setSelectedBranch] = useState("feat/user-auth-oauth2")
-  const [selectedFile, setSelectedFile] = useState("base.json")
+  const [selectedFile, setSelectedFile] = useState("preview.json")
   const [copied, setCopied] = useState(false)
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set(["api", "auth", "external"]))
   const [branchDropdownOpen, setBranchDropdownOpen] = useState(false)
   const [diffMode, setDiffMode] = useState(false)
   const [compareBranch, setCompareBranch] = useState<string | null>(null)
   const [compareBranchDropdownOpen, setCompareBranchDropdownOpen] = useState(false)
+  const [showInherited, setShowInherited] = useState(true)
 
   const currentBranch = branches.find((b) => b.name === selectedBranch)
   const currentConfig = branchTypeConfig[currentBranch?.type || "feature"]
@@ -227,6 +229,93 @@ export default function Variation4() {
     setCompareBranch(null)
   }
 
+  // Deep merge base config with layer overrides, tracking source
+  type ConfigEntry = {
+    key: string
+    value: unknown
+    source: "base" | "layer" | "override"
+    children?: ConfigEntry[]
+  }
+
+  const mergeConfigWithSource = (
+    base: Record<string, unknown>,
+    layer: Record<string, unknown>,
+    layerName: string
+  ): ConfigEntry[] => {
+    const result: ConfigEntry[] = []
+    const allKeys = new Set([...Object.keys(base), ...Object.keys(layer)])
+
+    allKeys.forEach((key) => {
+      const baseVal = base[key]
+      const layerVal = layer[key]
+
+      if (layerVal === undefined) {
+        // Only in base - inherited
+        if (typeof baseVal === "object" && baseVal !== null && !Array.isArray(baseVal)) {
+          result.push({
+            key,
+            value: baseVal,
+            source: "base",
+            children: mergeConfigWithSource(baseVal as Record<string, unknown>, {}, layerName),
+          })
+        } else {
+          result.push({ key, value: baseVal, source: "base" })
+        }
+      } else if (baseVal === undefined) {
+        // Only in layer - new in this layer
+        if (typeof layerVal === "object" && layerVal !== null && !Array.isArray(layerVal)) {
+          result.push({
+            key,
+            value: layerVal,
+            source: "layer",
+            children: mergeConfigWithSource({}, layerVal as Record<string, unknown>, layerName),
+          })
+        } else {
+          result.push({ key, value: layerVal, source: "layer" })
+        }
+      } else {
+        // Both exist
+        if (
+          typeof baseVal === "object" &&
+          baseVal !== null &&
+          !Array.isArray(baseVal) &&
+          typeof layerVal === "object" &&
+          layerVal !== null &&
+          !Array.isArray(layerVal)
+        ) {
+          // Both are objects - recurse
+          result.push({
+            key,
+            value: layerVal,
+            source: "layer",
+            children: mergeConfigWithSource(
+              baseVal as Record<string, unknown>,
+              layerVal as Record<string, unknown>,
+              layerName
+            ),
+          })
+        } else if (JSON.stringify(baseVal) !== JSON.stringify(layerVal)) {
+          // Different values - override
+          result.push({ key, value: layerVal, source: "override" })
+        } else {
+          // Same value - inherited
+          result.push({ key, value: baseVal, source: "base" })
+        }
+      }
+    })
+
+    return result
+  }
+
+  const mergedConfig =
+    selectedFile !== "base.json"
+      ? mergeConfigWithSource(
+          configData["base.json"] as Record<string, unknown>,
+          configData[selectedFile] as Record<string, unknown>,
+          selectedFile
+        )
+      : null
+
   const toggleExpand = (key: string) => {
     const newExpanded = new Set(expandedKeys)
     if (newExpanded.has(key)) {
@@ -281,6 +370,103 @@ export default function Variation4() {
       )
     }
     return null
+  }
+
+  const renderMergedValue = (
+    entry: ConfigEntry,
+    path: string,
+    indent: number
+  ): React.ReactNode => {
+    const { key, value, source, children } = entry
+    const isExpanded = expandedKeys.has(path)
+
+    const sourceStyles = {
+      base: "text-muted-foreground",
+      layer: "text-foreground",
+      override: "text-foreground",
+    }
+
+    const formatSimpleValue = (val: unknown) => {
+      if (val === null) return <span className="text-orange-400">null</span>
+      if (typeof val === "boolean") return <span className="text-sky-400">{val.toString()}</span>
+      if (typeof val === "number") return <span className="text-amber-400">{val}</span>
+      if (typeof val === "string") return <span className="text-emerald-400">&quot;{val}&quot;</span>
+      if (Array.isArray(val)) {
+        return (
+          <span className="text-emerald-400">
+            [{val.map((v) => (typeof v === "string" ? `"${v}"` : v)).join(", ")}]
+          </span>
+        )
+      }
+      return null
+    }
+
+    if (children && children.length > 0) {
+      return (
+        <div key={path}>
+          <div className="flex items-center gap-2 py-0.5" style={{ paddingLeft: `${indent}px` }}>
+            <button
+              onClick={() => toggleExpand(path)}
+              className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
+            >
+              <ChevronRight className={cn("w-3 h-3 transition-transform", isExpanded && "rotate-90")} />
+            </button>
+            <span className={sourceStyles[source]}>{key}:</span>
+            <span className="text-foreground/60">{`{${children.length}}`}</span>
+            {source === "base" && showInherited && (
+              <span className="flex items-center gap-1 text-xs text-muted-foreground ml-2">
+                <ArrowUpFromLine className="w-3 h-3" />
+                <span>base</span>
+              </span>
+            )}
+          </div>
+          {isExpanded && (
+            <div>
+              {children.map((child) => renderMergedValue(child, `${path}.${child.key}`, indent + 16))}
+            </div>
+          )}
+        </div>
+      )
+    }
+
+    // Hide inherited values if toggle is off (but always show sections)
+    if (source === "base" && !showInherited) {
+      return null
+    }
+
+    return (
+      <div
+        key={path}
+        className={cn(
+          "flex items-center gap-2 py-0.5",
+          source === "override" && "bg-amber-500/5 -mx-6 px-6",
+          source === "layer" && "bg-emerald-500/5 -mx-6 px-6"
+        )}
+        style={{ paddingLeft: `${indent}px` }}
+      >
+        <span className="w-3" /> {/* spacer to align with expand buttons */}
+        <span className={sourceStyles[source]}>{key}:</span>
+        <span className="ml-1">{formatSimpleValue(value)}</span>
+        {source === "base" && (
+          <span className="flex items-center gap-1 text-xs text-muted-foreground ml-2">
+            <ArrowUpFromLine className="w-3 h-3" />
+            <span>inherited</span>
+          </span>
+        )}
+        {source === "override" && (
+          <span className="flex items-center gap-1 text-xs text-amber-400 ml-2">
+            <Equal className="w-3 h-3" />
+            <span>override</span>
+          </span>
+        )}
+        {source === "layer" && (
+          <span className="flex items-center gap-1 text-xs text-emerald-400 ml-2">
+            <Plus className="w-3 h-3" />
+            <span>new</span>
+          </span>
+        )}
+      </div>
+    )
   }
 
   return (
@@ -538,14 +724,48 @@ export default function Variation4() {
                 <FileJson className="w-5 h-5 text-accent" />
                 <h2 className="text-lg font-medium">{selectedFile}</h2>
               </div>
-              <button
-                onClick={handleCopy}
-                className="flex items-center gap-2 px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground bg-secondary/50 hover:bg-secondary rounded-lg transition-colors"
-              >
-                {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-                <span>{copied ? "Copied" : "Copy"}</span>
-              </button>
+              <div className="flex items-center gap-3">
+                {selectedFile !== "base.json" && !diffMode && (
+                  <button
+                    onClick={() => setShowInherited(!showInherited)}
+                    className={cn(
+                      "flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors",
+                      showInherited
+                        ? "bg-accent/10 text-accent"
+                        : "bg-secondary/50 text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    <ArrowUpFromLine className="w-4 h-4" />
+                    <span>Show inherited</span>
+                  </button>
+                )}
+                <button
+                  onClick={handleCopy}
+                  className="flex items-center gap-2 px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground bg-secondary/50 hover:bg-secondary rounded-lg transition-colors"
+                >
+                  {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                  <span>{copied ? "Copied" : "Copy"}</span>
+                </button>
+              </div>
             </div>
+
+            {/* Legend for non-base files */}
+            {selectedFile !== "base.json" && !diffMode && (
+              <div className="flex items-center gap-6 mb-4 pb-4 border-b border-border text-xs">
+                <div className="flex items-center gap-2">
+                  <ArrowUpFromLine className="w-3 h-3 text-muted-foreground" />
+                  <span className="text-muted-foreground">Inherited from base.json</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                  <span className="text-muted-foreground">New in {selectedFile}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-amber-400" />
+                  <span className="text-muted-foreground">Overrides base value</span>
+                </div>
+              </div>
+            )}
 
             {diffMode && compareBranch ? (
               <div className="font-mono text-sm">
@@ -637,6 +857,10 @@ export default function Variation4() {
                     )
                   })}
                 </div>
+              </div>
+            ) : selectedFile !== "base.json" && mergedConfig ? (
+              <div className="font-mono text-sm leading-relaxed">
+                {mergedConfig.map((entry) => renderMergedValue(entry, entry.key, 0))}
               </div>
             ) : (
               <div className="font-mono text-sm leading-relaxed">
