@@ -12,7 +12,13 @@ import {
   MoreHorizontal,
   Filter,
   Star,
-  Circle,
+  Rocket,
+  Bug,
+  Zap,
+  Tag,
+  Code,
+  GitMerge,
+  RefreshCw,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -20,14 +26,30 @@ import { cn } from "@/lib/utils"
 // Two-column layout: branch list left, config right
 
 const branches = [
-  { name: "main", envs: 3, lastPushed: "2h ago", isProduction: true, starred: true },
-  { name: "feat/auth", envs: 2, lastPushed: "16m ago", isProduction: false, starred: true },
-  { name: "feat/dashboard", envs: 2, lastPushed: "3h ago", isProduction: false, starred: false },
-  { name: "fix/api-routes", envs: 1, lastPushed: "1d ago", isProduction: false, starred: false },
-  { name: "refactor/db-schema", envs: 2, lastPushed: "2d ago", isProduction: false, starred: false },
+  { name: "main", envs: 3, lastPushed: "2h ago", type: "production", starred: true },
+  { name: "develop", envs: 2, lastPushed: "45m ago", type: "staging", starred: true },
+  { name: "feat/user-auth-oauth2", envs: 2, lastPushed: "16m ago", type: "feature", starred: true },
+  { name: "feat/dashboard-redesign", envs: 2, lastPushed: "3h ago", type: "feature", starred: false },
+  { name: "feat/billing-stripe-integration", envs: 1, lastPushed: "5h ago", type: "feature", starred: false },
+  { name: "feat/notifications-system", envs: 2, lastPushed: "1d ago", type: "feature", starred: false },
+  { name: "fix/api-rate-limiting", envs: 1, lastPushed: "1d ago", type: "bugfix", starred: false },
+  { name: "fix/memory-leak-websocket", envs: 1, lastPushed: "2d ago", type: "bugfix", starred: false },
+  { name: "hotfix/security-patch-2.1.1", envs: 3, lastPushed: "6h ago", type: "hotfix", starred: true },
+  { name: "release/v2.2.0", envs: 3, lastPushed: "12h ago", type: "release", starred: false },
+  { name: "refactor/db-schema-migrations", envs: 2, lastPushed: "3d ago", type: "refactor", starred: false },
 ]
 
 const envLayers = ["base", "preview", "production"]
+
+const branchTypeConfig: Record<string, { icon: typeof GitBranch; color: string; bg: string }> = {
+  production: { icon: Rocket, color: "text-emerald-400", bg: "bg-emerald-400/10" },
+  staging: { icon: GitMerge, color: "text-blue-400", bg: "bg-blue-400/10" },
+  feature: { icon: Code, color: "text-violet-400", bg: "bg-violet-400/10" },
+  bugfix: { icon: Bug, color: "text-orange-400", bg: "bg-orange-400/10" },
+  hotfix: { icon: Zap, color: "text-red-400", bg: "bg-red-400/10" },
+  release: { icon: Tag, color: "text-cyan-400", bg: "bg-cyan-400/10" },
+  refactor: { icon: RefreshCw, color: "text-amber-400", bg: "bg-amber-400/10" },
+}
 
 const configData = {
   project_id: "plgwxrdtjycuupfwqqfr",
@@ -56,7 +78,7 @@ const configData = {
 }
 
 export default function Variation2() {
-  const [selectedBranch, setSelectedBranch] = useState("feat/auth")
+  const [selectedBranch, setSelectedBranch] = useState("feat/user-auth-oauth2")
   const [selectedEnv, setSelectedEnv] = useState("preview")
   const [copied, setCopied] = useState(false)
   const [expandedSections, setExpandedSections] = useState<string[]>(["api", "auth", "external", "github"])
@@ -164,39 +186,43 @@ export default function Variation2() {
 
         <div className="flex-1 overflow-auto">
           <div className="p-2">
-            {filteredBranches.map((branch) => (
-              <button
-                key={branch.name}
-                onClick={() => setSelectedBranch(branch.name)}
-                className={cn(
-                  "w-full text-left px-3 py-2.5 rounded-lg transition-all group",
-                  selectedBranch === branch.name
-                    ? "bg-accent/10 text-foreground"
-                    : "hover:bg-secondary/50 text-foreground/80"
-                )}
-              >
-                <div className="flex items-center justify-between">
+            {filteredBranches.map((branch) => {
+              const config = branchTypeConfig[branch.type]
+              const Icon = config?.icon || GitBranch
+              return (
+                <button
+                  key={branch.name}
+                  onClick={() => setSelectedBranch(branch.name)}
+                  className={cn(
+                    "w-full text-left px-3 py-2.5 rounded-lg transition-all group",
+                    selectedBranch === branch.name
+                      ? "bg-accent/10 text-foreground"
+                      : "hover:bg-secondary/50 text-foreground/80"
+                  )}
+                >
                   <div className="flex items-center gap-2">
                     {branch.starred ? (
-                      <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                      <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />
                     ) : (
-                      <Circle className="w-3.5 h-3.5 text-muted-foreground" />
+                      <span className="w-3.5 h-3.5 shrink-0" />
                     )}
-                    <GitBranch className="w-4 h-4 text-muted-foreground" />
-                    <span className="font-medium">{branch.name}</span>
+                    <Icon className={cn("w-4 h-4 shrink-0", config?.color)} />
+                    <span className="font-medium truncate">{branch.name}</span>
                   </div>
-                  {branch.isProduction && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-teal-500/20 text-teal-400 font-medium">
-                      PROD
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-3 mt-1 ml-9 text-xs text-muted-foreground">
-                  <span>{branch.envs} envs</span>
-                  <span>{branch.lastPushed}</span>
-                </div>
-              </button>
-            ))}
+                  <div className="flex items-center justify-between mt-1 ml-7">
+                    <div className="flex items-center gap-2">
+                      <span className={cn("text-[10px] px-1.5 py-0.5 rounded font-medium", config?.color, config?.bg)}>
+                        {branch.type.toUpperCase()}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                      <span>{branch.envs} envs</span>
+                      <span>{branch.lastPushed}</span>
+                    </div>
+                  </div>
+                </button>
+              )
+            })}
           </div>
         </div>
       </aside>

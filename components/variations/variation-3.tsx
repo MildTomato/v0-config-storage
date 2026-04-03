@@ -9,8 +9,13 @@ import {
   Check,
   Clock,
   GitCompare,
-  Sparkles,
   Terminal,
+  Rocket,
+  Bug,
+  Zap,
+  Tag,
+  Code,
+  GitMerge,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -18,13 +23,26 @@ import { cn } from "@/lib/utils"
 // Branch as dropdown, env as inline radio, config as clean tree
 
 const branches = [
-  { name: "main", envs: 3, lastPushed: "2h ago", isProduction: true },
-  { name: "feat/auth", envs: 2, lastPushed: "16m ago", isProduction: false },
-  { name: "feat/dashboard", envs: 2, lastPushed: "3h ago", isProduction: false },
-  { name: "fix/api-routes", envs: 1, lastPushed: "1d ago", isProduction: false },
+  { name: "main", envs: 3, lastPushed: "2h ago", type: "production" },
+  { name: "develop", envs: 2, lastPushed: "45m ago", type: "staging" },
+  { name: "feat/user-auth-oauth2", envs: 2, lastPushed: "16m ago", type: "feature" },
+  { name: "feat/dashboard-redesign", envs: 2, lastPushed: "3h ago", type: "feature" },
+  { name: "feat/billing-stripe-integration", envs: 1, lastPushed: "5h ago", type: "feature" },
+  { name: "fix/api-rate-limiting", envs: 1, lastPushed: "1d ago", type: "bugfix" },
+  { name: "hotfix/security-patch-2.1.1", envs: 3, lastPushed: "6h ago", type: "hotfix" },
+  { name: "release/v2.2.0", envs: 3, lastPushed: "12h ago", type: "release" },
 ]
 
 const envLayers = ["base", "preview", "production"]
+
+const branchTypeConfig: Record<string, { icon: typeof GitBranch; color: string }> = {
+  production: { icon: Rocket, color: "text-green-400" },
+  staging: { icon: GitMerge, color: "text-blue-400" },
+  feature: { icon: Code, color: "text-violet-400" },
+  bugfix: { icon: Bug, color: "text-orange-400" },
+  hotfix: { icon: Zap, color: "text-red-400" },
+  release: { icon: Tag, color: "text-cyan-400" },
+}
 
 const configData = {
   project_id: "plgwxrdtjycuupfwqqfr",
@@ -53,7 +71,7 @@ const configData = {
 }
 
 export default function Variation3() {
-  const [selectedBranch, setSelectedBranch] = useState("feat/auth")
+  const [selectedBranch, setSelectedBranch] = useState("feat/user-auth-oauth2")
   const [selectedEnv, setSelectedEnv] = useState("preview")
   const [copied, setCopied] = useState(false)
   const [expandedSections, setExpandedSections] = useState<string[]>(["api", "auth", "external", "github"])
@@ -150,17 +168,20 @@ export default function Variation3() {
 
             {/* Branch dropdown */}
             <div className="relative">
-              <button
-                onClick={() => setBranchDropdownOpen(!branchDropdownOpen)}
-                className="flex items-center gap-2 px-3 py-1.5 rounded bg-white/5 hover:bg-white/10 transition-colors"
-              >
-                <GitBranch className="w-3.5 h-3.5 text-foreground/60" />
-                <span className="font-mono text-sm">{selectedBranch}</span>
-                {currentBranch?.isProduction && (
-                  <Sparkles className="w-3 h-3 text-amber-400" />
-                )}
-                <ChevronDown className="w-3 h-3 text-foreground/40" />
-              </button>
+              {(() => {
+                const config = currentBranch ? branchTypeConfig[currentBranch.type] : null
+                const Icon = config?.icon || GitBranch
+                return (
+                  <button
+                    onClick={() => setBranchDropdownOpen(!branchDropdownOpen)}
+                    className="flex items-center gap-2 px-3 py-1.5 rounded bg-white/5 hover:bg-white/10 transition-colors"
+                  >
+                    <Icon className={cn("w-3.5 h-3.5", config?.color || "text-foreground/60")} />
+                    <span className="font-mono text-sm">{selectedBranch}</span>
+                    <ChevronDown className="w-3 h-3 text-foreground/40" />
+                  </button>
+                )
+              })()}
 
               {branchDropdownOpen && (
                 <>
@@ -168,29 +189,33 @@ export default function Variation3() {
                     className="fixed inset-0 z-10"
                     onClick={() => setBranchDropdownOpen(false)}
                   />
-                  <div className="absolute top-full left-0 mt-1 w-64 bg-[#141414] border border-border/50 rounded-lg shadow-xl z-20 overflow-hidden">
-                    {branches.map((branch) => (
-                      <button
-                        key={branch.name}
-                        onClick={() => {
-                          setSelectedBranch(branch.name)
-                          setBranchDropdownOpen(false)
-                        }}
-                        className={cn(
-                          "w-full text-left px-3 py-2.5 hover:bg-white/5 transition-colors flex items-center justify-between",
-                          selectedBranch === branch.name && "bg-white/5"
-                        )}
-                      >
-                        <div className="flex items-center gap-2">
-                          <GitBranch className="w-3.5 h-3.5 text-foreground/50" />
-                          <span className="font-mono text-sm">{branch.name}</span>
-                        </div>
-                        <div className="flex items-center gap-2 text-xs text-foreground/40">
-                          {branch.isProduction && <Sparkles className="w-3 h-3 text-amber-400" />}
-                          <span>{branch.lastPushed}</span>
-                        </div>
-                      </button>
-                    ))}
+                  <div className="absolute top-full left-0 mt-1 w-80 bg-[#141414] border border-border/50 rounded-lg shadow-xl z-20 overflow-hidden">
+                    {branches.map((branch) => {
+                      const config = branchTypeConfig[branch.type]
+                      const Icon = config?.icon || GitBranch
+                      return (
+                        <button
+                          key={branch.name}
+                          onClick={() => {
+                            setSelectedBranch(branch.name)
+                            setBranchDropdownOpen(false)
+                          }}
+                          className={cn(
+                            "w-full text-left px-3 py-2.5 hover:bg-white/5 transition-colors flex items-center justify-between",
+                            selectedBranch === branch.name && "bg-white/5"
+                          )}
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Icon className={cn("w-3.5 h-3.5 shrink-0", config?.color)} />
+                            <span className="font-mono text-sm truncate">{branch.name}</span>
+                          </div>
+                          <div className="flex items-center gap-2 text-xs text-foreground/40 shrink-0 ml-2">
+                            <span className={cn("font-mono", config?.color)}>{branch.type}</span>
+                            <span>{branch.lastPushed}</span>
+                          </div>
+                        </button>
+                      )
+                    })}
                   </div>
                 </>
               )}
